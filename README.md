@@ -150,7 +150,7 @@ npm install -g @vault77/summon@latest
 - `rpcUrl` is now read-only (balances, mint decimals, doctor) and defaults to public mainnet. A saved 2.x default (`https://rpc.solanatracker.io/public...`) migrates automatically; custom URLs are kept.
 - `executionMode` and `jito` are removed and stripped from `config.json` on load. Raptor's `/send-transaction` takes only the signed transaction and resends to block leaders itself.
 - New key: `raptorBaseUrl` (https only).
-- The 0.05% platform fee is now taken from the SOL side of each swap: from the SOL you spend on buys, from the SOL you receive on sells. 2.x added it on top of buys.
+- The 0.4% platform fee is now taken from the SOL side of each swap: from the SOL you spend on buys, from the SOL you receive on sells. 2.x added it on top of buys.
 
 ### Notes for 2.3.x
 

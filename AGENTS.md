@@ -41,7 +41,7 @@
 - Run the CLI via `node summon-cli.js ...` or the `summon` bin. Buying with `"auto"` is disallowed; selling supports `"auto"` and percentage strings.
 - Automated tests use **Jest** (`npm test` with `NODE_OPTIONS=--experimental-vm-modules`). Validate critical paths manually: Raptor quote/build and a small live swap on mainnet.
 - When debugging trades, log the swap response only if `showQuoteDetails` is true to avoid noisy console output.
-- Platform fee (0.05%) is set on Raptor `/quote` (`feeAccount`, `feeBps`; `feeFromInput` true on buys, false on sells) in `lib/swapClient.js`.
+- Platform fee (0.4%) is set on Raptor `/quote` (`feeAccount`, `feeBps`; `feeFromInput` true on buys, false on sells) in `lib/swapClient.js`.
 
 ## Development Notes
 - Prefer lazy-loading trade paths (`lib/trades.js`) where practical for CLI startup.
