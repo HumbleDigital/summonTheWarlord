@@ -793,18 +793,14 @@ program
   .description("Open your wallet in the browser via SolanaTracker.io")
   .action(async () => {
     // Lazy-load heavier deps only when wallet command runs
-    const [{ Keypair }, { parsePrivateKeyToSecretKey }, { default: open }] = await Promise.all([
-      import("@solana/web3.js"),
+    const [{ deriveAddress }, { default: open }] = await Promise.all([
       import("./lib/privateKey.js"),
       import("open"),
     ]);
     try {
       const rawKey = await getPrivateKey();
-      // Shared parser (Base58 or JSON 32/64-byte); do not wipe — Keypair keeps the buffer.
-      const secretBytes = parsePrivateKeyToSecretKey(rawKey);
-      const keypair = Keypair.fromSecretKey(secretBytes);
-
-      const pubkey = keypair.publicKey.toBase58();
+      // Shared parser (Base58 or JSON 32/64-byte); raw secret bytes are wiped after signer creation.
+      const pubkey = await deriveAddress(rawKey);
       const url = `https://www.solanatracker.io/wallet/${pubkey}`;
       console.log(`🌐 Opening wallet in browser: ${url}`);
       await open(url);

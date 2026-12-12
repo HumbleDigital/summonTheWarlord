@@ -42,11 +42,11 @@ describe("security regression", () => {
     expect(basic.sendOptions.skipPreflight).not.toBe(fast.sendOptions.skipPreflight);
   });
 
-  test("validatePrivateKeyInput rejects empty", () => {
-    expect(validatePrivateKeyInput("").ok).toBe(false);
-    expect(validatePrivateKeyInput("   ").ok).toBe(false);
-    expect(validatePrivateKeyInput(null).ok).toBe(false);
-    expect(validatePrivateKeyInput(undefined).ok).toBe(false);
+  test("validatePrivateKeyInput rejects empty", async () => {
+    expect((await validatePrivateKeyInput("")).ok).toBe(false);
+    expect((await validatePrivateKeyInput("   ")).ok).toBe(false);
+    expect((await validatePrivateKeyInput(null)).ok).toBe(false);
+    expect((await validatePrivateKeyInput(undefined)).ok).toBe(false);
   });
 
   test("package.json description does not claim private keys never enter JS memory", () => {
