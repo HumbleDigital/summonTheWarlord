@@ -51,10 +51,6 @@ export function signatureOf(wireBase64, address) {
   return sig ? bs58.encode(sig) : null;
 }
 
-/**
- * Mock every collaborator of lib/trades.js except @solana/kit signing.
- * Returns the mocks plus the imported trades module.
- */
 export async function loadTrades({
   signer,
   cfg = BASE_CFG,

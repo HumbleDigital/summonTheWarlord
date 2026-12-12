@@ -732,7 +732,6 @@ program
     ]);
     try {
       const rawKey = await getPrivateKey();
-      // Shared parser (Base58 or JSON 32/64-byte); raw secret bytes are wiped after signer creation.
       const pubkey = await deriveAddress(rawKey);
       const url = `https://www.solanatracker.io/wallet/${pubkey}`;
       console.log(`🌐 Opening wallet in browser: ${url}`);

@@ -1,9 +1,5 @@
 import { jest } from "@jest/globals";
 
-/**
- * Replace global.fetch with a router: handler(url: URL, init) → { status, body }
- * where body is an object (sent as JSON) or a string (sent as plain text).
- */
 export function installFetchMock(handler) {
   const calls = [];
   const fetchMock = jest.fn(async (input, init = {}) => {
