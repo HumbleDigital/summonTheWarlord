@@ -58,6 +58,7 @@ export async function loadTrades({
   solBalance = 2_000_000_000n,
   tokenBalance = { amount: 50_000_000n, decimals: 6, programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" },
   mintDecimals = 6,
+  getMintDecimals,
   quoteAndBuildSwap,
   sendTransaction,
   confirmTransaction,
@@ -88,7 +89,7 @@ export async function loadTrades({
     confirmTransaction: confirmTransaction ?? jest.fn().mockResolvedValue(confirmation),
     getSolBalanceLamports: jest.fn().mockResolvedValue(solBalance),
     getTokenBalanceInfo: jest.fn().mockResolvedValue(tokenBalance),
-    getMintDecimals: jest.fn().mockResolvedValue(mintDecimals),
+    getMintDecimals: getMintDecimals ?? jest.fn().mockResolvedValue(mintDecimals),
   };
 
   jest.unstable_mockModule("../../lib/config.js", () => ({ loadConfig: mocks.loadConfig }));

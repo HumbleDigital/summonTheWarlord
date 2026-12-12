@@ -37,11 +37,31 @@ describe("buildTradeStatusView", () => {
     expect(rows.Explorer).toBe(`https://www.solanatracker.io/explorer/tx/${SIG}`);
     expect(rows.Verification).toBe("confirmed");
     expect(rows.Info).toContain("12.5");
+    expect(rows.Info).toContain("tokens");
     for (const [, value] of view.rows) {
       expect(typeof value).toBe("string");
       expect(value).not.toBe("[object Object]");
       expect(value).not.toMatch(/InstructionError/);
     }
+  });
+
+  test("renders an unknown token amount in base units", () => {
+    const view = buildTradeStatusView({
+      type: "buy",
+      mint: MINT,
+      amount: 0.02,
+      result: {
+        txid: SIG,
+        tokensReceivedDecimal: null,
+        tokensReceivedDisplay: "12500000 base units",
+        totalFees: 0.03,
+        priceImpact: 0.5,
+        verificationStatus: "confirmed",
+      },
+    });
+    const rows = rowMap(view.rows);
+    expect(rows.Info).toContain("12500000 base units");
+    expect(rows.Info).not.toContain("tokens");
   });
 
   test("renders timeout as UNKNOWN with explorer hint", () => {

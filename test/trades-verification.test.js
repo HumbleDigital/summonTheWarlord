@@ -17,6 +17,22 @@ describe("trade verification behavior", () => {
     expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({ title: "🟢 Buy Completed" }));
   });
 
+  test("labels base units when mint decimals cannot be loaded", async () => {
+    const { signer } = await makeSigner();
+    const getMintDecimals = jest.fn().mockRejectedValue(new Error("429"));
+    const { buyToken, mocks } = await loadTrades({
+      signer,
+      getMintDecimals,
+      quote: { amountOut: "12500000", priceImpact: 0.5 },
+    });
+    const result = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer });
+    expect(result.tokensReceivedDecimal).toBeNull();
+    expect(result.tokensReceivedDisplay).toBe("12500000 base units");
+    const message = mocks.notify.mock.calls[0][0].message;
+    expect(message).toContain("12500000 base units");
+    expect(message).not.toContain("tokens");
+  });
+
   test("returns unknown when confirmation times out instead of throwing", async () => {
     const { signer } = await makeSigner();
     const { buyToken, mocks } = await loadTrades({ signer, confirmation: { status: "unknown", err: null } });
