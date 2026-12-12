@@ -146,6 +146,7 @@ test("loadConfig migrates a 2.x config on disk", async () => {
   await fs.writeJson(configPath, {
     rpcUrl: "https://rpc.solanatracker.io/public?advancedTx=true",
     slippage: 7,
+    txVersion: "legacy",
     executionMode: "basic",
     jito: { enabled: true, tip: 0.0002 },
     walletSecretKey: "legacy-on-disk-secret",
@@ -160,6 +161,7 @@ test("loadConfig migrates a 2.x config on disk", async () => {
     expect(view.rpcUrl).toBe("https://api.mainnet-beta.solana.com");
     expect(view.raptorBaseUrl).toBe("https://raptor.solanatracker.io");
     expect(view.slippage).toBe(7);
+    expect(view.txVersion).toBe("LEGACY");
     for (const key of ["walletSecretKey", "swapAPIKey", "executionMode", "jito", "DEBUG_MODE"]) {
       expect(Object.hasOwn(view, key)).toBe(false);
     }
