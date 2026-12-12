@@ -105,6 +105,15 @@ describe("confirmTransaction", () => {
     expect(getTransactionStatus).toHaveBeenCalledTimes(2);
   });
 
+  test("stops polling when status fetch throws a non-transient error", async () => {
+    const getTransactionStatus = jest.fn().mockRejectedValue(new TypeError("x is not a function"));
+    await expect(
+      confirmTransaction({ signature: SIG, getTransactionStatus, sleep: noSleep })
+    ).rejects.toThrow(TypeError);
+    expect(getTransactionStatus).toHaveBeenCalledTimes(1);
+    expect(noSleep).not.toHaveBeenCalled();
+  });
+
   test("polls Raptor GET /transaction/{signature} when given baseUrl", async () => {
     const { calls } = installFetchMock(() => ({ body: { signature: SIG, status: "confirmed", sent_at: 1 } }));
     const result = await confirmTransaction({ signature: SIG, baseUrl: "https://raptor.test", sleep: noSleep });

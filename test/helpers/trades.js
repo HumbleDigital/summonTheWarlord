@@ -60,6 +60,7 @@ export async function loadTrades({
   mintDecimals = 6,
   quoteAndBuildSwap,
   sendTransaction,
+  confirmTransaction,
   confirmation = { status: "confirmed", err: null },
   privateKey,
 } = {}) {
@@ -84,7 +85,7 @@ export async function loadTrades({
       signature_base64: "",
       success: true,
     })),
-    confirmTransaction: jest.fn().mockResolvedValue(confirmation),
+    confirmTransaction: confirmTransaction ?? jest.fn().mockResolvedValue(confirmation),
     getSolBalanceLamports: jest.fn().mockResolvedValue(solBalance),
     getTokenBalanceInfo: jest.fn().mockResolvedValue(tokenBalance),
     getMintDecimals: jest.fn().mockResolvedValue(mintDecimals),

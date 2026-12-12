@@ -25,6 +25,17 @@ describe("trade verification behavior", () => {
     expect(mocks.notify).not.toHaveBeenCalled();
   });
 
+  test("keeps the txid when confirmation throws a non-transient error", async () => {
+    const { signer } = await makeSigner();
+    const confirmTransaction = jest.fn().mockRejectedValue(new TypeError("x is not a function"));
+    const { buyToken, mocks } = await loadTrades({ signer, confirmTransaction });
+    const err = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer }).catch((e) => e);
+    expect(err.name).toBe("SwapError");
+    expect(err.message).toBe("x is not a function");
+    expect(err.details.txid).toEqual(expect.any(String));
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({ title: "❌ Swap Failed" }));
+  });
+
   test("throws a short SwapError with txid when Raptor reports failed", async () => {
     const { signer } = await makeSigner();
     const { buyToken, mocks } = await loadTrades({
