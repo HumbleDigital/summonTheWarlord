@@ -878,7 +878,7 @@ NOTES:
   • Notifications are optional. Toggle notificationsEnabled in config if you want silence.
   • Swaps show Pending → Success / Failed / Unknown. Unknown means confirmation timed out —
     open the Orb Markets link; the swap may still have landed:
-      https://orbmarkets.io/tx/<txid>
+      https://www.solanatracker.io/explorer/tx/<txid>
   • Quote details can be toggled in config or during setup
   • Always confirm transactions via returned TXID and fees
 

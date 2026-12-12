@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 
-import { formatSwapExecutionError } from "../lib/errors.js";
+import { formatOnChainError, formatSwapExecutionError } from "../lib/errors.js";
 
 describe("formatSwapExecutionError", () => {
   test("annotates stale Raptor quotes", () => {
@@ -26,5 +26,27 @@ describe("formatSwapExecutionError", () => {
 
   test("passes through unrelated errors", () => {
     expect(formatSwapExecutionError(new Error("insufficient funds"))).toBe("insufficient funds");
+  });
+});
+
+describe("formatOnChainError", () => {
+  test("decodes Raptor 6001 / MinReturnNotReached slippage errors", () => {
+    expect(formatOnChainError({ InstructionError: [1, { Custom: 6001 }] })).toMatch(/Slippage exceeded.*6001/);
+    expect(formatOnChainError("InstructionError(1, Custom(6001))")).toMatch(/Slippage exceeded.*6001/);
+    expect(formatOnChainError("custom program error: 0x1771")).toMatch(/Slippage exceeded.*6001/);
+    expect(formatOnChainError("MinReturnNotReached")).toMatch(/Slippage exceeded.*6001/);
+  });
+
+  test("decodes insufficient funds and unknown custom program codes without raw JSON", () => {
+    expect(formatOnChainError("InsufficientFunds")).toMatch(/Insufficient balance/);
+    const unknown = formatOnChainError({ InstructionError: [2, { Custom: 9999 }] });
+    expect(unknown).toBe("Transaction failed on-chain (program error 9999). Check the explorer.");
+    expect(unknown).not.toMatch(/[{}]/);
+  });
+
+  test("falls back cleanly on generic or empty errors", () => {
+    expect(formatOnChainError("InstructionError")).toBe("Transaction failed on-chain. Check the explorer.");
+    expect(formatOnChainError("failed")).toBe("Transaction failed on-chain. Check the explorer.");
+    expect(formatOnChainError(null)).toBe("Transaction failed on-chain. Check the explorer.");
   });
 });
