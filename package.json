@@ -1,7 +1,7 @@
 {
   "name": "@vault77/summon",
   "version": "2.3.1",
-  "description": "A recovered VAULT77 relic for macOS operators. summonTheWarlord is a high-performance CLI for Solana swaps on macOS. Swaps are quoted and built by SolanaTracker Raptor, signed locally with @solana/kit, and submitted through Raptor. Private keys rest in the macOS Keychain and are loaded into process memory only for local signing. Built for serious CLI workflows with system notifications, local-first signing, and zero browser dependency.",
+  "description": "macOS-native Solana swap CLI (@vault77/summon) by Humble Digital LLC. Quotes and submits swaps via SolanaTracker Raptor with no API key, signs locally with @solana/kit using macOS Keychain, and includes interactive setup and doctor diagnostics (0.4% platform fee on the SOL side).",
   "keywords": [
     "solana",
     "solana-cli",

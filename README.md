@@ -1,16 +1,14 @@
-# summonTheWarlord — a VAULT77 🔐77 relic
+# summonTheWarlord
 
 ![Release](https://img.shields.io/npm/v/@vault77/summon?label=release)
 ![Node](https://img.shields.io/badge/node-%3E%3D24.24.0-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-macOS-blue)
 
-> _Relic software unearthed from VAULT77.  
-> For trench operators only. macOS‑native. Handle with care._  
-> It executes trades with speed and precision — a lifeline to save our futures.
+A macOS-native Solana swap CLI (`summon`) by Humble Digital LLC. Swaps are quoted, built, and submitted through SolanaTracker Raptor (free hosted API, no API key required), and signed locally with `@solana/kit`. Private keys stay in the macOS Keychain, are loaded into process memory only to sign, and have raw bytes wiped after import. Read-only lookups default to public mainnet RPC with custom `rpcUrl` support. Includes an interactive setup wizard, `summon doctor` diagnostics, and optional macOS notifications, with no browser required. A 0.4% platform fee applies on the SOL side of each swap.
 
 ---
 
-⚠️ **Operator notice:** summonTheWarlord executes live on‑chain swaps. Always verify token mints, amounts, and configuration values before execution. If you buy crap it's your fault.
+> **Risk notice:** `summon` executes live, irreversible on-chain Solana swaps. Always verify token mint addresses, amounts, and configuration settings before running a trade.
 
 ## Requirements
 
@@ -46,7 +44,7 @@ During `summon setup`, you'll be asked for:
 
 ---
 
-## 📡 Connect with VAULT77
+## Community
 
 - **VAULT77 Community:** https://x.com/i/communities/1962257350309650488
 - **Telegram:** https://t.me/BurnWalletBroadcast
@@ -204,7 +202,7 @@ Key options:
 - `DEBUG_MODE` (`true`/`false`)
 - `notificationsEnabled` (`true`/`false`)
 
-After send, the CLI polls Raptor for the transaction status for up to 50s. Timeout is **UNKNOWN** with an Orb Markets link, not FAILED.
+After send, the CLI polls Raptor for the transaction status for up to 50s. Timeout is **UNKNOWN** with a SolanaTracker explorer link, not FAILED.
 
 If you want fewer popups, set `notificationsEnabled` to `false`.
 
