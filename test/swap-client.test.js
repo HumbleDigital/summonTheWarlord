@@ -3,7 +3,6 @@ import { installFetchMock } from "./helpers/fetch.js";
 import * as swapClient from "../lib/swapClient.js";
 
 const {
-  AFFILIATE_FEE_ACCOUNT,
   RaptorError,
   buildSwap,
   checkRaptorHealth,
@@ -67,7 +66,7 @@ describe("getQuote", () => {
       outputMint: MINT,
       amount: "100000",
       slippageBps: "dynamic",
-      feeAccount: AFFILIATE_FEE_ACCOUNT,
+      feeAccount: "8aBKXBErcp1Bi5LmaeGnaXCj9ot7PE4T2wuqHQfeT5E6",
       feeBps: "40",
       feeFromInput: "true",
     });
