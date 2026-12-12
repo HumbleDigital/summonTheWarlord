@@ -1,8 +1,17 @@
 import { describe, expect, test } from "@jest/globals";
+import {
+  SOLANA_ERROR__TRANSACTION_ERROR__BLOCKHASH_NOT_FOUND,
+  SolanaError,
+} from "@solana/kit";
 
 import { formatOnChainError, formatSwapExecutionError } from "../lib/errors.js";
 
 describe("formatSwapExecutionError", () => {
+  test("surfaces native @solana/kit SolanaError messages", () => {
+    const err = new SolanaError(SOLANA_ERROR__TRANSACTION_ERROR__BLOCKHASH_NOT_FOUND);
+    expect(formatSwapExecutionError(err)).toMatch(/Blockhash not found/i);
+  });
+
   test("annotates stale Raptor quotes", () => {
     const msg = formatSwapExecutionError(
       new Error("Raptor /swap failed (HTTP 500): Failed to build swap: Execution plan expired")
@@ -12,7 +21,9 @@ describe("formatSwapExecutionError", () => {
   });
 
   test("annotates Raptor 503s", () => {
-    const msg = formatSwapExecutionError(Object.assign(new Error("Raptor /send-transaction failed (HTTP 503): down"), { status: 503 }));
+    const msg = formatSwapExecutionError(
+      Object.assign(new Error("Raptor /send-transaction failed (HTTP 503): down"), { status: 503 })
+    );
     expect(msg).toMatch(/temporarily unavailable/i);
     expect(msg).toMatch(/doctor checks Raptor/i);
     expect(msg).not.toMatch(/rpcUrl|advancedTx|executionMode/);
@@ -30,18 +41,26 @@ describe("formatSwapExecutionError", () => {
 });
 
 describe("formatOnChainError", () => {
-  test("decodes Raptor 6001 / MinReturnNotReached slippage errors", () => {
-    expect(formatOnChainError({ InstructionError: [1, { Custom: 6001 }] })).toMatch(/Slippage exceeded.*6001/);
-    expect(formatOnChainError("InstructionError(1, Custom(6001))")).toMatch(/Slippage exceeded.*6001/);
-    expect(formatOnChainError("custom program error: 0x1771")).toMatch(/Slippage exceeded.*6001/);
-    expect(formatOnChainError("MinReturnNotReached")).toMatch(/Slippage exceeded.*6001/);
+  test("decodes Raptor 6001 / MinReturnNotReached via @solana/kit", () => {
+    expect(formatOnChainError({ InstructionError: [1, { Custom: 6001 }] })).toMatch(
+      /Slippage exceeded.*#6001.*instruction #2/
+    );
+    expect(formatOnChainError("InstructionError(1, Custom(6001))")).toMatch(
+      /Slippage exceeded.*#6001.*instruction #2/
+    );
+    expect(formatOnChainError("{\"InstructionError\":[1,{\"Custom\":6001}]}")).toMatch(
+      /Slippage exceeded.*#6001.*instruction #2/
+    );
   });
 
-  test("decodes insufficient funds and unknown custom program codes without raw JSON", () => {
-    expect(formatOnChainError("InsufficientFunds")).toMatch(/Insufficient balance/);
-    const unknown = formatOnChainError({ InstructionError: [2, { Custom: 9999 }] });
-    expect(unknown).toBe("Transaction failed on-chain (program error 9999). Check the explorer.");
-    expect(unknown).not.toMatch(/[{}]/);
+  test("decodes standard Solana instruction and transaction errors via @solana/kit", () => {
+    expect(formatOnChainError({ InstructionError: [2, "InsufficientFunds"] })).toContain("Insufficient funds for instruction (instruction #3)");
+    expect(formatOnChainError("InstructionError(2, InsufficientFunds)")).toContain("Insufficient funds for instruction (instruction #3)");
+    expect(formatOnChainError("AccountNotFound")).toMatch(/Attempt to debit an account/);
+    expect(formatOnChainError("BlockhashNotFound")).toMatch(/Blockhash not found/);
+    const custom = formatOnChainError({ InstructionError: [2, { Custom: 9999 }] });
+    expect(custom).toBe("Custom program error: #9999 (instruction #3). Check the explorer.");
+    expect(custom).not.toMatch(/[{}]/);
   });
 
   test("falls back cleanly on generic or empty errors", () => {
