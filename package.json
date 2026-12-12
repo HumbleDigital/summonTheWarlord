@@ -57,7 +57,7 @@
     "eslint": "9.39.5",
     "eslint-plugin-import": "^2.32.0",
     "globals": "17.15.0",
-    "jest": "30.5.2"
+    "jest": "30.4.2"
   },
   "dependencies": {
     "@solana/kit": "8.6.0",
