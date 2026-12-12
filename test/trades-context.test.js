@@ -43,7 +43,7 @@ describe("buyToken", () => {
       verificationStatus: "confirmed",
       tokensReceivedDecimal: 12.5,
       priceImpact: 0.5,
-      totalFees: "0.0000097 SOL priority + 0.4% platform",
+      totalFees: "0.0000097 SOL priority + 0.05% platform",
     });
   });
 

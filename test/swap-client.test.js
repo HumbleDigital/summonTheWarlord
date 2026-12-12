@@ -68,7 +68,7 @@ describe("getQuote", () => {
       amount: "100000",
       slippageBps: "dynamic",
       feeAccount: AFFILIATE_FEE_ACCOUNT,
-      feeBps: "40",
+      feeBps: "5",
       feeFromInput: "true",
     });
   });

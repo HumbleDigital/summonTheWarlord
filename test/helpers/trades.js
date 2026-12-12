@@ -98,7 +98,7 @@ export async function loadTrades({
   jest.unstable_mockModule("../../utils/notify.js", () => ({ notify: mocks.notify }));
   jest.unstable_mockModule("../../utils/keychain.js", () => ({ getPrivateKey: mocks.getPrivateKey }));
   jest.unstable_mockModule("../../lib/swapClient.js", () => ({
-    AFFILIATE_FEE_BPS: 40,
+    AFFILIATE_FEE_BPS: 5,
     quoteAndBuildSwap: mocks.quoteAndBuildSwap,
     sendTransaction: mocks.sendTransaction,
   }));
