@@ -5,6 +5,7 @@ import {
   TOKEN_PROGRAM_ID,
   checkRpcHealth,
   getMintDecimals,
+  getNewTokenAccountRentLamports,
   getSolBalanceLamports,
   getTokenBalanceInfo,
 } from "../lib/rpc.js";
@@ -103,6 +104,60 @@ describe("read-only RPC helpers", () => {
   test("getMintDecimals rejects accounts that are not token mints", async () => {
     rpcRouter({ getAccountInfo: { context: { slot: 1 }, value: null } });
     await expect(getMintDecimals(nextUrl(), MINT)).rejects.toThrow(/not an SPL Token or Token-2022 mint/);
+  });
+
+  test("getNewTokenAccountRentLamports is zero when the wallet already holds the mint", async () => {
+    const { calls } = rpcRouter({
+      getTokenAccountsByOwner: {
+        context: { slot: 1 },
+        value: [tokenAccount(TOKEN_PROGRAM_ID, "1", 6)],
+      },
+    });
+    await expect(getNewTokenAccountRentLamports(nextUrl(), OWNER, MINT)).resolves.toBe(0n);
+    expect(calls.map(({ body }) => body.method)).toEqual(["getTokenAccountsByOwner"]);
+  });
+
+  test("getNewTokenAccountRentLamports requests a 165-byte exemption for a new SPL account", async () => {
+    const { calls } = rpcRouter({
+      getTokenAccountsByOwner: { context: { slot: 1 }, value: [] },
+      getAccountInfo: {
+        context: { slot: 1 },
+        value: {
+          owner: TOKEN_PROGRAM_ID,
+          lamports: 1,
+          executable: false,
+          rentEpoch: 0,
+          space: 82,
+          data: { program: "spl-token", space: 82, parsed: { type: "mint", info: { decimals: 6 } } },
+        },
+      },
+      getMinimumBalanceForRentExemption: 2_039_280,
+    });
+    await expect(getNewTokenAccountRentLamports(nextUrl(), OWNER, MINT)).resolves.toBe(2_039_280n);
+    const rentCall = calls.find(({ body }) => body.method === "getMinimumBalanceForRentExemption");
+    expect(String(rentCall.body.params[0])).toBe("165");
+    expect(rentCall.init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  test("getNewTokenAccountRentLamports requests a 182-byte exemption for a new Token-2022 account", async () => {
+    const { calls } = rpcRouter({
+      getTokenAccountsByOwner: { context: { slot: 1 }, value: [] },
+      getAccountInfo: {
+        context: { slot: 1 },
+        value: {
+          owner: TOKEN_2022_PROGRAM_ID,
+          lamports: 1,
+          executable: false,
+          rentEpoch: 0,
+          space: 82,
+          data: { program: "spl-token-2022", space: 82, parsed: { type: "mint", info: { decimals: 6 } } },
+        },
+      },
+      getMinimumBalanceForRentExemption: 2_100_000,
+    });
+    await expect(getNewTokenAccountRentLamports(nextUrl(), OWNER, MINT)).resolves.toBe(2_100_000n);
+    const rentCall = calls.find(({ body }) => body.method === "getMinimumBalanceForRentExemption");
+    expect(String(rentCall.body.params[0])).toBe("182");
   });
 
   test("checkRpcHealth resolves on ok and throws on JSON-RPC errors", async () => {

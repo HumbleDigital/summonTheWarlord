@@ -47,6 +47,35 @@ describe("buyToken", () => {
     });
   });
 
+  test("a 100% buy reserves the signature fee and then the built priority fee", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer, solBalance: 2_000_000_000n });
+    await buyToken(MINT, "100%", { cfg: BASE_CFG, signer });
+    expect(mocks.quoteAndBuildSwap.mock.calls.map(([args]) => args.quoteParams.amount)).toEqual([
+      "1999995000",
+      "1999985300",
+    ]);
+  });
+
+  test("a percent buy reserves token-account rent and a fixed priority fee before quoting", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({
+      signer,
+      solBalance: 2_000_000_000n,
+      getNewTokenAccountRentLamports: jest.fn().mockResolvedValue(2_039_280n),
+    });
+    await buyToken(MINT, "100%", { cfg: { ...BASE_CFG, priorityFee: 0.001 }, signer });
+    expect(mocks.quoteAndBuildSwap).toHaveBeenCalledTimes(1);
+    expect(mocks.quoteAndBuildSwap.mock.calls[0][0].quoteParams.amount).toBe("1996955720");
+  });
+
+  test("rejects a percent buy that cannot pay the network fee", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer, solBalance: 4_000n });
+    await expect(buyToken(MINT, "100%", { cfg: BASE_CFG, signer })).rejects.toThrow(/network fee/);
+    expect(mocks.quoteAndBuildSwap).not.toHaveBeenCalled();
+  });
+
   test("percent buys use the SOL balance from the read-only RPC", async () => {
     const { signer } = await makeSigner();
     const { buyToken, mocks } = await loadTrades({ signer, solBalance: 2_000_000_000n });
