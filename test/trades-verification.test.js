@@ -1,60 +1,7 @@
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { BASE_CFG, MINT, loadTrades, makeSigner, unsignedSwapTransaction } from "./helpers/trades.js";
 
-const BASE_CFG = {
-  rpcUrl: "https://example.invalid/rpc",
-  slippage: 1,
-  priorityFee: "auto",
-  priorityFeeLevel: "medium",
-  txVersion: "v0",
-  DEBUG_MODE: false,
-  notificationsEnabled: false,
-  executionMode: "fast",
-  jito: { enabled: false, tip: 0.0001 },
-};
-
-const MINT = "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN";
-const SIG = "2BfkdW9NWGm9chRf4AdNpq5yBHrgScBLrb9P6ym5scfSA8tcECJgBxzDhS7dEd5McFeTPu1zNyvVjR5L1jaA7ijg";
-
-function makeTracker(performSwap = jest.fn().mockResolvedValue({ signature: SIG })) {
-  return {
-    keypair: { publicKey: { toBase58: () => "wallet11111111111111111111111111111111111111" } },
-    getSwapInstructions: jest.fn().mockResolvedValue({
-      quote: {
-        amountOut: "12.5",
-        outAmount: "2.25",
-        fee: "0.01",
-        platformFeeUI: "0.02",
-        priceImpact: "0.5",
-      },
-    }),
-    performSwap,
-  };
-}
-
-const ON_CHAIN_FAILED_MESSAGE = "Transaction failed on-chain. Check the explorer.";
-
-async function loadBuy({ tracker, confirmTransaction, notify = jest.fn(), cfg = BASE_CFG }) {
-  const confirmMock = confirmTransaction;
-  jest.unstable_mockModule("../lib/config.js", () => ({
-    loadConfig: jest.fn().mockResolvedValue(cfg),
-  }));
-  jest.unstable_mockModule("../lib/swapClient.js", () => ({
-    getSwapClient: jest.fn().mockResolvedValue(tracker),
-    ensureAdvancedTx: (url) => url,
-  }));
-  jest.unstable_mockModule("../utils/notify.js", () => ({ notify }));
-  jest.unstable_mockModule("../lib/confirmTransaction.js", () => ({
-    confirmTransaction: confirmMock,
-    extractSignatureFromError: (err) => {
-      const message = String(err?.message ?? err ?? "");
-      const match = message.match(/\b([1-9A-HJ-NP-Za-km-z]{87,88})\b/);
-      return match ? match[1] : null;
-    },
-    ON_CHAIN_FAILED_MESSAGE,
-  }));
-  const { buyToken } = await import("../lib/trades.js");
-  return { buyToken, notify, ON_CHAIN_FAILED_MESSAGE };
-}
+const NOTIFY_CFG = { ...BASE_CFG, notificationsEnabled: true };
 
 beforeEach(() => {
   jest.resetModules();
@@ -62,103 +9,124 @@ beforeEach(() => {
 });
 
 describe("trade verification behavior", () => {
-  test("marks verification confirmed when RPC status confirms", async () => {
-    const tracker = makeTracker();
-    const confirmTransaction = jest.fn().mockResolvedValue({ status: "confirmed", err: null });
-    const { buyToken } = await loadBuy({ tracker, confirmTransaction });
-
-    const result = await buyToken(MINT, 0.2);
-
+  test("marks verification confirmed and notifies", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer });
+    const result = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer });
     expect(result.verificationStatus).toBe("confirmed");
-    expect(result.txid).toBe(SIG);
-    expect(confirmTransaction).toHaveBeenCalledWith(expect.objectContaining({ signature: SIG }));
-    expect(tracker.performSwap).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ skipConfirmationCheck: true })
-    );
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({ title: "🟢 Buy Completed" }));
+  });
+
+  test("labels base units when mint decimals cannot be loaded", async () => {
+    const { signer } = await makeSigner();
+    const getMintDecimals = jest.fn().mockRejectedValue(new Error("429"));
+    const { buyToken, mocks } = await loadTrades({
+      signer,
+      getMintDecimals,
+      quote: { amountOut: "12500000", priceImpact: 0.5 },
+    });
+    const result = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer });
+    expect(result.tokensReceivedDecimal).toBeNull();
+    expect(result.tokensReceivedDisplay).toBe("12500000 base units");
+    const message = mocks.notify.mock.calls[0][0].message;
+    expect(message).toContain("12500000 base units");
+    expect(message).not.toContain("tokens");
   });
 
   test("returns unknown when confirmation times out instead of throwing", async () => {
-    const tracker = makeTracker();
-    const confirmTransaction = jest.fn().mockResolvedValue({ status: "unknown", err: null });
-    const notify = jest.fn();
-    const { buyToken } = await loadBuy({ tracker, confirmTransaction, notify });
-
-    const result = await buyToken(MINT, 0.2);
-
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer, confirmation: { status: "unknown", err: null } });
+    const result = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer });
     expect(result.verificationStatus).toBe("unknown");
-    expect(result.txid).toBe(SIG);
-    expect(notify).not.toHaveBeenCalled();
+    expect(mocks.notify).not.toHaveBeenCalled();
   });
 
-  test("throws a short SwapError when on-chain status reports err", async () => {
-    const tracker = makeTracker();
-    const err = { InstructionError: [2, { Custom: 1 }] };
-    const confirmTransaction = jest.fn().mockResolvedValue({ status: "failed", err });
-    const notify = jest.fn();
-    const { buyToken, ON_CHAIN_FAILED_MESSAGE } = await loadBuy({
-      tracker,
-      confirmTransaction,
-      notify,
-      cfg: { ...BASE_CFG, notificationsEnabled: true },
+  test("keeps the txid when confirmation throws a non-transient error", async () => {
+    const { signer } = await makeSigner();
+    const confirmTransaction = jest.fn().mockRejectedValue(new TypeError("x is not a function"));
+    const { buyToken, mocks } = await loadTrades({ signer, confirmTransaction });
+    const err = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer }).catch((e) => e);
+    expect(err.name).toBe("SwapError");
+    expect(err.message).toBe("x is not a function");
+    expect(err.details.txid).toEqual(expect.any(String));
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({ title: "❌ Swap Failed" }));
+  });
+
+  test("surfaces a decoded slippage error when confirmation failed on-chain", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({
+      signer,
+      confirmation: { status: "failed", err: "InstructionError(1, Custom(6001))" },
     });
+    const err = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer }).catch((e) => e);
+    expect(err.name).toBe("SwapError");
+    expect(err.message).toMatch(/Slippage exceeded/);
+    expect(err.message).toMatch(/MinReturnNotReached/);
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({
+      message: expect.stringMatching(/Slippage exceeded/),
+    }));
+  });
 
-    await expect(buyToken(MINT, 0.2)).rejects.toMatchObject({
-      name: "SwapError",
-      message: ON_CHAIN_FAILED_MESSAGE,
-      details: { txid: SIG, err },
+  test("throws a short SwapError with txid when Raptor reports failed", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({
+      signer,
+      confirmation: { status: "failed", err: "InstructionError" },
     });
-    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ subtitle: "Buy failed" }));
+    const err = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer }).catch((e) => e);
+    expect(err.name).toBe("SwapError");
+    expect(err.message).toBe("Transaction failed on-chain. Check the explorer.");
+    expect(err.details).toMatchObject({ err: "InstructionError" });
+    expect(err.details.txid).toEqual(expect.any(String));
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({ title: "❌ Swap Failed" }));
   });
 
-  test("polls a signature extracted from a performSwap throw", async () => {
-    const tracker = makeTracker(
-      jest.fn().mockRejectedValue(new Error(`Swap ${SIG} failed: Transaction failed after maximum retries`))
-    );
-    const confirmTransaction = jest.fn().mockResolvedValue({ status: "confirmed", err: null });
-    const { buyToken } = await loadBuy({ tracker, confirmTransaction });
-
-    const result = await buyToken(MINT, 0.2);
-
-    expect(result.verificationStatus).toBe("confirmed");
-    expect(result.txid).toBe(SIG);
-    expect(confirmTransaction).toHaveBeenCalledWith(expect.objectContaining({ signature: SIG }));
+  test("throws the expired copy when the transaction expired", async () => {
+    const { signer } = await makeSigner();
+    const { sellToken } = await loadTrades({ signer, confirmation: { status: "expired", err: "expired" } });
+    await expect(sellToken(MINT, "auto", { cfg: BASE_CFG, signer })).rejects.toThrow(/expired before it landed/);
   });
 
-  test("throws when performSwap fails without a signature", async () => {
-    const tracker = makeTracker(
-      jest.fn().mockRejectedValue(new Error("Failed to send transaction"))
+  test("annotates and notifies Raptor build failures without sending", async () => {
+    const { signer } = await makeSigner();
+    const quoteAndBuildSwap = jest.fn().mockRejectedValue(
+      Object.assign(new Error("Raptor /swap failed (HTTP 503): unavailable"), { status: 503 })
     );
-    const confirmTransaction = jest.fn();
-    const { buyToken } = await loadBuy({ tracker, confirmTransaction });
-
-    await expect(buyToken(MINT, 0.2)).rejects.toThrow("Swap failed: Failed to send transaction");
-    expect(confirmTransaction).not.toHaveBeenCalled();
+    const { buyToken, mocks } = await loadTrades({ signer, quoteAndBuildSwap });
+    const err = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer }).catch((e) => e);
+    expect(err.message).toMatch(/^Swap failed: Raptor \/swap failed \(HTTP 503\)/);
+    expect(err.message).toMatch(/temporarily unavailable/);
+    expect(mocks.sendTransaction).not.toHaveBeenCalled();
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({ subtitle: "Buy failed" }));
   });
 
-  test("notifies with annotated swap execution error when send fails without a signature", async () => {
-    const tracker = makeTracker(
-      jest.fn().mockRejectedValue(
-        new Error("Failed to send transaction: Simulation failed. Message: no proxy available.")
-      )
-    );
-    const confirmTransaction = jest.fn();
-    const notify = jest.fn();
-    const { buyToken } = await loadBuy({
-      tracker,
-      confirmTransaction,
-      notify,
-      cfg: { ...BASE_CFG, notificationsEnabled: true },
+  test("refuses to sign a transaction whose signer is not the wallet", async () => {
+    const { signer } = await makeSigner();
+    const { signer: stranger } = await makeSigner();
+    const quoteAndBuildSwap = jest.fn().mockResolvedValue({
+      quote: { amountOut: "1" },
+      swap: { swapTransaction: unsignedSwapTransaction(stranger.address) },
     });
+    const { buyToken, mocks } = await loadTrades({ signer, quoteAndBuildSwap });
+    await expect(buyToken(MINT, 0.1, { cfg: BASE_CFG, signer })).rejects.toThrow(/not a signer/);
+    expect(mocks.sendTransaction).not.toHaveBeenCalled();
+  });
 
-    await expect(buyToken(MINT, 0.2)).rejects.toThrow(/no proxy available/i);
-    expect(notify).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "❌ Swap Failed",
-        subtitle: "Buy failed",
-        message: expect.stringMatching(/doctor only checks quote/i),
-      })
-    );
-    expect(confirmTransaction).not.toHaveBeenCalled();
+  test("keeps the local txid when Raptor send fails after signing", async () => {
+    const { signer } = await makeSigner();
+    const sendTransaction = jest.fn().mockRejectedValue(new Error("Raptor /send-transaction request failed: fetch failed"));
+    const { buyToken, mocks } = await loadTrades({ signer, sendTransaction });
+    const err = await buyToken(MINT, 0.1, { cfg: BASE_CFG, signer }).catch((e) => e);
+    expect(err.message).toMatch(/^Swap failed: Raptor \/send-transaction/);
+    expect(err.details.txid).toEqual(expect.any(String));
+    expect(mocks.confirmTransaction).not.toHaveBeenCalled();
+  });
+
+  test("fails when Raptor does not accept the transaction", async () => {
+    const { signer } = await makeSigner();
+    const sendTransaction = jest.fn().mockResolvedValue({ signature: null, signature_base64: null, success: false });
+    const { buyToken, mocks } = await loadTrades({ signer, sendTransaction });
+    await expect(buyToken(MINT, 0.1, { cfg: BASE_CFG, signer })).rejects.toThrow(/did not accept/);
+    expect(mocks.confirmTransaction).not.toHaveBeenCalled();
   });
 });

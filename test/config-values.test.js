@@ -1,6 +1,6 @@
 import { test, expect } from "@jest/globals";
 
-import { parseConfigValue, normalizeConfigValue } from "../lib/config.js";
+import { DEFAULT_CONFIG, parseConfigValue, normalizeConfigValue } from "../lib/config.js";
 
 test("parseConfigValue coerces booleans and numbers", () => {
   expect(parseConfigValue("true")).toBe(true);
@@ -30,25 +30,20 @@ test("normalizeConfigValue validates priorityFeeLevel", () => {
   expect(() => normalizeConfigValue("priorityFeeLevel", "unsafeMax", { strict: true })).toThrow();
 });
 
-test("normalizeConfigValue validates jito config", () => {
-  expect(normalizeConfigValue("jito", { enabled: true, tip: 0.0001 }, { strict: true })).toEqual({
-    enabled: true,
-    tip: 0.0001,
-  });
-  expect(() => normalizeConfigValue("jito", { enabled: "maybe" }, { strict: true })).toThrow();
+test("normalizeConfigValue accepts https raptorBaseUrl and trims trailing slashes", () => {
+  expect(normalizeConfigValue("raptorBaseUrl", " https://raptor.solanatracker.io/ ", { strict: true })).toBe(
+    "https://raptor.solanatracker.io"
+  );
 });
 
-test("normalizeConfigValue accepts executionMode basic and fast", () => {
-  expect(normalizeConfigValue("executionMode", "basic", { strict: true })).toBe("basic");
-  expect(normalizeConfigValue("executionMode", "fast", { strict: true })).toBe("fast");
+test("normalizeConfigValue rejects non-https raptorBaseUrl", () => {
+  expect(() => normalizeConfigValue("raptorBaseUrl", "http://localhost:8080", { strict: true })).toThrow(
+    /https/
+  );
+  expect(() => normalizeConfigValue("raptorBaseUrl", "", { strict: true })).toThrow(/https/);
 });
 
-test("normalizeConfigValue normalizes executionMode case-insensitively", () => {
-  expect(normalizeConfigValue("executionMode", "FAST", { strict: true })).toBe("fast");
-  expect(normalizeConfigValue("executionMode", "Basic", { strict: true })).toBe("basic");
-});
-
-test("normalizeConfigValue rejects invalid executionMode", () => {
-  expect(() => normalizeConfigValue("executionMode", "turbo", { strict: true })).toThrow(/basic|fast/i);
-  expect(() => normalizeConfigValue("executionMode", 123, { strict: true })).toThrow();
+test("DEFAULT_CONFIG no longer carries executionMode or jito", () => {
+  expect(Object.hasOwn(DEFAULT_CONFIG, "executionMode")).toBe(false);
+  expect(Object.hasOwn(DEFAULT_CONFIG, "jito")).toBe(false);
 });

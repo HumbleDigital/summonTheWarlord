@@ -1,11 +1,13 @@
 {
   "name": "@vault77/summon",
-  "version": "2.3.1",
-  "description": "A recovered VAULT77 relic for macOS operators. summonTheWarlord is a high-performance CLI for Solana swaps on macOS. Private keys rest in the macOS Keychain and are loaded into process memory only for local signing. Prefer executionMode=basic for RPC preflight; fast skips preflight for lower latency. Built for serious CLI workflows with system notifications, local-first execution, and zero browser dependency.",
+  "version": "3.0.0",
+  "description": "Open-source, macOS-native Solana swap CLI by Humble Digital. Faster and cheaper than web trading platforms: direct SolanaTracker Raptor execution (no API key, 0.4% SOL-side fee), local @solana/kit signing with macOS Keychain encryption, no accounts or tracking. Go ahead, have your AI agent scan it.",
   "keywords": [
     "solana",
     "solana-cli",
-    "solana-swap",
+    "solana-kit",
+    "raptor",
+    "solanatracker",
     "cli",
     "macos",
     "keychain",
@@ -13,7 +15,7 @@
     "memecoin",
     "developer-tools"
   ],
-  "author": "Humble Digital, llc <SummonTheWarlord@pm.me>",
+  "author": "Humble Digital <humbledigital+summonthewarlord@mail.grokbot.com>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/HumbleDigital/summonTheWarlord.git"
@@ -25,7 +27,7 @@
   "type": "module",
   "license": "MIT",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.24.0"
   },
   "main": "summon-cli.js",
   "bin": {
@@ -51,23 +53,18 @@
     "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.4",
-    "eslint": "^9.39.3",
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
     "eslint-plugin-import": "^2.32.0",
-    "globals": "17.13.0",
+    "globals": "17.15.0",
     "jest": "30.4.2"
   },
   "dependencies": {
-    "@solana/web3.js": "^1.98.4",
+    "@solana/kit": "8.6.0",
     "bs58": "^6.0.0",
-    "commander": "^15.0.0",
+    "commander": "15.1.0",
     "fs-extra": "11.4.1",
     "keytar": "^7.9.0",
-    "open": "11.0.4",
-    "solana-swap": "1.3.0"
-  },
-  "overrides": {
-    "axios": "^1.20.0",
-    "follow-redirects": "^1.16.1"
+    "open": "11.0.4"
   }
 }

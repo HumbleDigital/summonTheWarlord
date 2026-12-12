@@ -65,7 +65,9 @@ test("normalizeConfigValue falls back to defaults when not strict", () => {
 
 test("normalizeConfigValue handles case-insensitive enums", () => {
   expect(normalizeConfigValue("priorityFeeLevel", "MeDiUm", { strict: true })).toBe("medium");
-  expect(normalizeConfigValue("txVersion", "LeGaCy", { strict: true })).toBe("legacy");
+  expect(normalizeConfigValue("txVersion", "LeGaCy", { strict: true })).toBe("LEGACY");
+  expect(normalizeConfigValue("txVersion", "v0", { strict: true })).toBe("V0");
+  expect(normalizeConfigValue("txVersion", "v1", { strict: true })).toBe("V1");
 });
 
 test("normalizeConfigValue rejects invalid enums", () => {
@@ -79,12 +81,20 @@ test("normalizeConfigValue leaves unknown keys alone", () => {
 });
 
 test("normalizeConfigValue rejects invalid booleans and strings", () => {
-  expect(() => normalizeConfigValue("DEBUG_MODE", "maybe", { strict: true })).toThrow();
+  expect(() => normalizeConfigValue("notificationsEnabled", "maybe", { strict: true })).toThrow();
   expect(() => normalizeConfigValue("rpcUrl", 123, { strict: true })).toThrow();
 });
 
-test("normalizeConfigValue rejects invalid jito tips", () => {
-  expect(() => normalizeConfigValue("jito", { enabled: true, tip: -1 }, { strict: true })).toThrow();
+test("normalizeConfigValue requires https:// for raptorBaseUrl", () => {
+  expect(normalizeConfigValue("raptorBaseUrl", "https://raptor.example.com/", { strict: true })).toBe(
+    "https://raptor.example.com"
+  );
+  expect(() => normalizeConfigValue("raptorBaseUrl", "http://raptor.example.com", { strict: true })).toThrow(
+    /https/
+  );
+  expect(() => normalizeConfigValue("raptorBaseUrl", "not a url", { strict: true })).toThrow(/https/);
+  expect(() => normalizeConfigValue("raptorBaseUrl", 42, { strict: true })).toThrow();
+  expect(normalizeConfigValue("raptorBaseUrl", "ftp://x", { strict: false })).toBe(DEFAULT_CONFIG.raptorBaseUrl);
 });
 
 test("normalizeConfig removes deprecated keys and records warnings", () => {
@@ -97,6 +107,7 @@ test("normalizeConfig removes deprecated keys and records warnings", () => {
     showQuoteDetails: "true",
     notificationsEnabled: "false",
     DEBUG_MODE: "false",
+    executionMode: "basic",
     jito: { enabled: "true", tip: "0.002" },
     swapAPIKey: "secret",
     walletSecretKey: "legacy-secret",
@@ -107,12 +118,12 @@ test("normalizeConfig removes deprecated keys and records warnings", () => {
   expect(config.slippage).toBe(DEFAULT_CONFIG.slippage);
   expect(config.priorityFee).toBe(DEFAULT_CONFIG.priorityFee);
   expect(config.priorityFeeLevel).toBe("high");
-  expect(config.txVersion).toBe("legacy");
+  expect(config.txVersion).toBe("LEGACY");
   expect(config.showQuoteDetails).toBe(true);
   expect(config.notificationsEnabled).toBe(false);
-  expect(config.DEBUG_MODE).toBe(false);
-  expect(config.jito).toEqual({ enabled: true, tip: 0.002 });
-  expect(config.executionMode).toBe("fast");
+  expect(Object.hasOwn(config, "DEBUG_MODE")).toBe(false);
+  expect(Object.hasOwn(config, "jito")).toBe(false);
+  expect(Object.hasOwn(config, "executionMode")).toBe(false);
   expect(changed).toBe(true);
   expect(warnings.length).toBeGreaterThanOrEqual(2);
 });
@@ -129,34 +140,50 @@ test("normalizeConfig strips walletSecretKey and swapAPIKey", () => {
   expect(changed).toBe(true);
 });
 
-test("loadConfig migrates walletSecretKey off disk and defaults executionMode to fast", async () => {
+test("loadConfig migrates a 2.x config on disk", async () => {
   const configPath = getConfigPath();
   await fs.ensureDir(path.dirname(configPath));
   await fs.writeJson(configPath, {
-    rpcUrl: "https://example",
+    rpcUrl: "https://rpc.solanatracker.io/public?advancedTx=true",
+    slippage: 7,
+    txVersion: "legacy",
+    executionMode: "basic",
+    jito: { enabled: true, tip: 0.0002 },
     walletSecretKey: "legacy-on-disk-secret",
     swapAPIKey: "legacy-api-key",
+    DEBUG_MODE: true,
   });
 
   const cfg = await loadConfig();
-
-  expect(cfg.walletSecretKey).toBeUndefined();
-  expect(cfg.swapAPIKey).toBeUndefined();
-  expect(cfg.executionMode).toBe("fast");
-
   const stored = await fs.readJson(configPath);
-  expect(stored.walletSecretKey).toBeUndefined();
-  expect(stored.swapAPIKey).toBeUndefined();
-  expect(stored.executionMode).toBe("fast");
+
+  for (const view of [cfg, stored]) {
+    expect(view.rpcUrl).toBe("https://api.mainnet-beta.solana.com");
+    expect(view.raptorBaseUrl).toBe("https://raptor.solanatracker.io");
+    expect(view.slippage).toBe(7);
+    expect(view.txVersion).toBe("LEGACY");
+    for (const key of ["walletSecretKey", "swapAPIKey", "executionMode", "jito", "DEBUG_MODE"]) {
+      expect(Object.hasOwn(view, key)).toBe(false);
+    }
+  }
 });
 
-test("normalizeConfig warns on invalid jito settings", () => {
-  const { config, warnings } = normalizeConfig({
-    rpcUrl: "https://example",
-    jito: [],
-  });
-  expect(config.jito).toEqual(DEFAULT_CONFIG.jito);
-  expect(warnings.some((warning) => warning.key === "jito")).toBe(true);
+test.each([
+  "https://rpc.solanatracker.io/public?advancedTx=true",
+  "https://rpc.solanatracker.io/public",
+])("normalizeConfig migrates legacy default rpcUrl %s to mainnet", (legacy) => {
+  const { config, changed } = normalizeConfig({ rpcUrl: legacy });
+  expect(config.rpcUrl).toBe("https://api.mainnet-beta.solana.com");
+  expect(changed).toBe(true);
+});
+
+test("normalizeConfig keeps a custom rpcUrl, including custom SolanaTracker URLs", () => {
+  for (const custom of [
+    "https://my-rpc.example.com/?api-key=abc",
+    "https://rpc-mainnet.solanatracker.io/?api_key=abc&advancedTx=true",
+  ]) {
+    expect(normalizeConfig({ rpcUrl: custom }).config.rpcUrl).toBe(custom);
+  }
 });
 
 test("normalizeConfig throws when strict and invalid", () => {
@@ -202,11 +229,9 @@ test("saveConfig writes normalized config and warns", async () => {
     slippage: -10,
     priorityFee: "auto",
     priorityFeeLevel: "medium",
-    txVersion: "v0",
+    txVersion: "V0",
     showQuoteDetails: true,
-    DEBUG_MODE: false,
     notificationsEnabled: true,
-    jito: { enabled: false, tip: 0.0001 },
   });
   const stored = await fs.readJson(configPath);
   expect(stored.slippage).toBe(DEFAULT_CONFIG.slippage);

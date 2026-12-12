@@ -41,11 +41,12 @@ test("loadConfig writes defaults when missing", async () => {
   const fileContents = await fs.readJson(configPath);
   expect(cfg).toEqual(fileContents);
 
-  expect(cfg.rpcUrl).toBe("https://rpc.solanatracker.io/public?advancedTx=true");
+  expect(cfg.rpcUrl).toBe("https://api.mainnet-beta.solana.com");
+  expect(cfg.raptorBaseUrl).toBe("https://raptor.solanatracker.io");
   expect(cfg.priorityFee).toBe("auto");
   expect(cfg.priorityFeeLevel).toBe("medium");
-  expect(cfg.executionMode).toBe("fast");
-  expect(cfg.jito).toEqual({ enabled: false, tip: 0.0001 });
+  expect(Object.hasOwn(cfg, "executionMode")).toBe(false);
+  expect(Object.hasOwn(cfg, "jito")).toBe(false);
   expect(cfg.notificationsEnabled).toBe(true);
 
   const fileStat = await fs.stat(configPath);
@@ -65,7 +66,7 @@ test("loadConfig merges missing defaults", async () => {
   expect(cfg.rpcUrl).toBe("https://example");
   expect(cfg.slippage).toBe(5);
   expect(cfg.priorityFeeLevel).toBe("medium");
-  expect(cfg.txVersion).toBe("v0");
+  expect(cfg.txVersion).toBe("V0");
 });
 
 test("loadConfig recovers from invalid JSON", async () => {
@@ -87,15 +88,13 @@ test("saveConfig persists updates with secure permissions", async () => {
   const configPath = getConfigPath();
   const newConfig = {
     rpcUrl: "https://custom?advancedTx=true",
+    raptorBaseUrl: "https://raptor.example.com",
     slippage: 2,
     priorityFee: 0.001,
     priorityFeeLevel: "medium",
-    txVersion: "legacy",
+    txVersion: "LEGACY",
     showQuoteDetails: true,
-    DEBUG_MODE: true,
     notificationsEnabled: false,
-    executionMode: "fast",
-    jito: { enabled: true, tip: 0.0002 },
   };
 
   await saveConfig(newConfig);
