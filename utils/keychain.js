@@ -16,7 +16,7 @@ const ACCOUNT = "wallet-private-key";
  */
 export async function storePrivateKey(secret) {
   const normalized = normalizePrivateKeyInput(secret);
-  const validation = validatePrivateKeyInput(normalized);
+  const validation = await validatePrivateKeyInput(normalized);
   if (!validation.ok) {
     throw new KeychainError(validation.error);
   }

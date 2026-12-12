@@ -1,171 +1,134 @@
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-
-const BASE_CFG = {
-  rpcUrl: "https://example.invalid/rpc",
-  slippage: 1,
-  priorityFee: "auto",
-  priorityFeeLevel: "medium",
-  txVersion: "v0",
-  DEBUG_MODE: false,
-  notificationsEnabled: false,
-  executionMode: "fast",
-  jito: { enabled: false, tip: 0.0001 },
-};
-
-const MINT = "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN";
-
-function makeTracker() {
-  return {
-    keypair: { publicKey: { toBase58: () => "wallet11111111111111111111111111111111111111" } },
-    getSwapInstructions: jest.fn().mockResolvedValue({
-      quote: {
-        amountOut: "12.5",
-        outAmount: "2.25",
-        fee: "0.01",
-        platformFeeUI: "0.02",
-        priceImpact: "0.5",
-      },
-    }),
-    performSwap: jest.fn().mockResolvedValue({ signature: "tx-123" }),
-    getTransactionDetails: jest.fn().mockResolvedValue({ meta: {} }),
-  };
-}
+import bs58 from "bs58";
+import { BASE_CFG, MINT, SOL, loadTrades, makeSigner, signatureOf } from "./helpers/trades.js";
 
 beforeEach(() => {
   jest.resetModules();
   jest.clearAllMocks();
 });
 
-describe("trades config reuse", () => {
-  test("buyToken uses context.cfg and skips loadConfig", async () => {
-    const tracker = makeTracker();
-    const loadConfigMock = jest.fn().mockRejectedValue(new Error("loadConfig should not be called"));
-    const getSwapClientMock = jest.fn().mockResolvedValue(tracker);
-    const notifyMock = jest.fn();
+describe("buyToken", () => {
+  test("uses context cfg and signer, quotes lamports with fee from input, signs locally, sends via Raptor", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer });
+    const cfg = { ...BASE_CFG, slippage: 3 };
 
-    jest.unstable_mockModule("../lib/config.js", () => ({ loadConfig: loadConfigMock }));
-    jest.unstable_mockModule("../lib/swapClient.js", () => ({ getSwapClient: getSwapClientMock }));
-    jest.unstable_mockModule("../utils/notify.js", () => ({ notify: notifyMock }));
-    jest.unstable_mockModule("../lib/confirmTransaction.js", () => ({
-      confirmTransaction: jest.fn().mockResolvedValue({ status: "confirmed", err: null }),
-      extractSignatureFromError: () => null,
-      ON_CHAIN_FAILED_MESSAGE: "Transaction failed on-chain. Check the explorer.",
-    }));
+    const result = await buyToken(MINT, 0.1, { cfg, signer });
 
-    const { buyToken } = await import("../lib/trades.js");
-    const contextCfg = { ...BASE_CFG, slippage: 3 };
-    await buyToken(MINT, 0.1, { cfg: contextCfg });
+    expect(mocks.loadConfig).not.toHaveBeenCalled();
+    expect(mocks.getPrivateKey).not.toHaveBeenCalled();
+    expect(mocks.quoteAndBuildSwap).toHaveBeenCalledWith({
+      baseUrl: "https://raptor.example",
+      userPublicKey: signer.address,
+      priorityFee: "auto",
+      priorityFeeLevel: "medium",
+      quoteParams: {
+        inputMint: SOL,
+        outputMint: MINT,
+        amount: "100000000",
+        slippage: 3,
+        txVersion: "v0",
+        feeFromInput: true,
+      },
+    });
 
-    expect(loadConfigMock).not.toHaveBeenCalled();
-    expect(getSwapClientMock).toHaveBeenCalledWith({ cfg: contextCfg });
+    const [{ signedTransactionBase64, baseUrl }] = mocks.sendTransaction.mock.calls[0];
+    expect(baseUrl).toBe("https://raptor.example");
+    const sig = signatureOf(signedTransactionBase64, signer.address);
+    expect(bs58.decode(sig).some((b) => b !== 0)).toBe(true);
+    expect(result.txid).toBe(sig);
+    expect(mocks.confirmTransaction).toHaveBeenCalledWith({ signature: sig, baseUrl: "https://raptor.example" });
+
+    expect(result).toMatchObject({
+      verificationStatus: "confirmed",
+      tokensReceivedDecimal: 12.5,
+      priceImpact: 0.5,
+      totalFees: "0.0000097 SOL priority + 0.4% platform",
+    });
   });
 
-  test("sellToken uses context.cfg and skips loadConfig", async () => {
-    const tracker = makeTracker();
-    const loadConfigMock = jest.fn().mockRejectedValue(new Error("loadConfig should not be called"));
-    const getSwapClientMock = jest.fn().mockResolvedValue(tracker);
-    const notifyMock = jest.fn();
-
-    jest.unstable_mockModule("../lib/config.js", () => ({ loadConfig: loadConfigMock }));
-    jest.unstable_mockModule("../lib/swapClient.js", () => ({ getSwapClient: getSwapClientMock }));
-    jest.unstable_mockModule("../utils/notify.js", () => ({ notify: notifyMock }));
-    jest.unstable_mockModule("../lib/confirmTransaction.js", () => ({
-      confirmTransaction: jest.fn().mockResolvedValue({ status: "confirmed", err: null }),
-      extractSignatureFromError: () => null,
-      ON_CHAIN_FAILED_MESSAGE: "Transaction failed on-chain. Check the explorer.",
-    }));
-
-    const { sellToken } = await import("../lib/trades.js");
-    const contextCfg = { ...BASE_CFG, slippage: 4 };
-    await sellToken(MINT, "10%", { cfg: contextCfg });
-
-    expect(loadConfigMock).not.toHaveBeenCalled();
-    expect(getSwapClientMock).toHaveBeenCalledWith({ cfg: contextCfg });
+  test("percent buys use the SOL balance from the read-only RPC", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer, solBalance: 2_000_000_000n });
+    await buyToken(MINT, "25%", { cfg: BASE_CFG, signer });
+    expect(mocks.getSolBalanceLamports).toHaveBeenCalledWith("https://rpc.example", signer.address);
+    expect(mocks.quoteAndBuildSwap.mock.calls[0][0].quoteParams.amount).toBe("500000000");
   });
 
-  test("buyToken loads config when context cfg is not provided", async () => {
-    const tracker = makeTracker();
-    const loadConfigMock = jest.fn().mockResolvedValue({ ...BASE_CFG, slippage: 9 });
-    const getSwapClientMock = jest.fn().mockResolvedValue(tracker);
-    const notifyMock = jest.fn();
+  test("rejects auto and zero-lamport buys before quoting", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer });
+    await expect(buyToken(MINT, "auto", { cfg: BASE_CFG, signer })).rejects.toThrow(/auto/);
+    await expect(buyToken(MINT, 1e-12, { cfg: BASE_CFG, signer })).rejects.toThrow(/0 lamports/);
+    expect(mocks.quoteAndBuildSwap).not.toHaveBeenCalled();
+  });
 
-    jest.unstable_mockModule("../lib/config.js", () => ({ loadConfig: loadConfigMock }));
-    jest.unstable_mockModule("../lib/swapClient.js", () => ({ getSwapClient: getSwapClientMock }));
-    jest.unstable_mockModule("../utils/notify.js", () => ({ notify: notifyMock }));
-    jest.unstable_mockModule("../lib/confirmTransaction.js", () => ({
-      confirmTransaction: jest.fn().mockResolvedValue({ status: "confirmed", err: null }),
-      extractSignatureFromError: () => null,
-      ON_CHAIN_FAILED_MESSAGE: "Transaction failed on-chain. Check the explorer.",
-    }));
-
-    const { buyToken } = await import("../lib/trades.js");
+  test("loads config and the keychain signer when no context is given", async () => {
+    const { key, signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer, privateKey: bs58.encode(key.secretKey) });
     await buyToken(MINT, 0.25);
-
-    expect(loadConfigMock).toHaveBeenCalledTimes(1);
-    expect(getSwapClientMock).toHaveBeenCalledWith({ cfg: { ...BASE_CFG, slippage: 9 } });
+    expect(mocks.loadConfig).toHaveBeenCalledTimes(1);
+    expect(mocks.getPrivateKey).toHaveBeenCalledTimes(1);
+    expect(mocks.quoteAndBuildSwap.mock.calls[0][0].userPublicKey).toBe(key.address);
   });
 
-  test("buyToken with executionMode basic passes skipPreflight false to performSwap", async () => {
-    const tracker = makeTracker();
-    const loadConfigMock = jest.fn().mockRejectedValue(new Error("loadConfig should not be called"));
-    const getSwapClientMock = jest.fn().mockResolvedValue(tracker);
-    const notifyMock = jest.fn();
-
-    jest.unstable_mockModule("../lib/config.js", () => ({ loadConfig: loadConfigMock }));
-    jest.unstable_mockModule("../lib/swapClient.js", () => ({ getSwapClient: getSwapClientMock }));
-    jest.unstable_mockModule("../utils/notify.js", () => ({ notify: notifyMock }));
-    jest.unstable_mockModule("../lib/confirmTransaction.js", () => ({
-      confirmTransaction: jest.fn().mockResolvedValue({ status: "confirmed", err: null }),
-      extractSignatureFromError: () => null,
-      ON_CHAIN_FAILED_MESSAGE: "Transaction failed on-chain. Check the explorer.",
-    }));
-
-    const { buyToken } = await import("../lib/trades.js");
-    await buyToken(MINT, 0.1, { cfg: { ...BASE_CFG, executionMode: "basic" } });
-
-    expect(tracker.performSwap).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        sendOptions: { skipPreflight: false },
-      })
-    );
+  test("notifies and rethrows when the keychain has no key", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer, cfg: { ...BASE_CFG, notificationsEnabled: true } });
+    await expect(buyToken(MINT, 0.1)).rejects.toThrow(/not found/);
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({ title: "🔑 Keychain Missing" }));
   });
 
-  test("buyToken with fast (or default) passes skipPreflight true to performSwap", async () => {
-    const tracker = makeTracker();
-    const loadConfigMock = jest.fn().mockRejectedValue(new Error("loadConfig should not be called"));
-    const getSwapClientMock = jest.fn().mockResolvedValue(tracker);
-    const notifyMock = jest.fn();
+  test("prefers Token-2022 netOutput when present", async () => {
+    const { signer } = await makeSigner();
+    const quote = { amountOut: "12500000", tokenTransfers: { netOutput: "12000000" }, priceImpact: 0 };
+    const { buyToken } = await loadTrades({ signer, quote });
+    const result = await buyToken(MINT, 0.1, { cfg: BASE_CFG, signer });
+    expect(result.tokensReceivedDecimal).toBe(12);
+  });
+});
 
-    jest.unstable_mockModule("../lib/config.js", () => ({ loadConfig: loadConfigMock }));
-    jest.unstable_mockModule("../lib/swapClient.js", () => ({ getSwapClient: getSwapClientMock }));
-    jest.unstable_mockModule("../utils/notify.js", () => ({ notify: notifyMock }));
-    jest.unstable_mockModule("../lib/confirmTransaction.js", () => ({
-      confirmTransaction: jest.fn().mockResolvedValue({ status: "confirmed", err: null }),
-      extractSignatureFromError: () => null,
-      ON_CHAIN_FAILED_MESSAGE: "Transaction failed on-chain. Check the explorer.",
-    }));
+describe("sellToken", () => {
+  test("auto sells the full balance with fee from output", async () => {
+    const { signer } = await makeSigner();
+    const quote = { amountOut: "2250000000", priceImpact: 0.1 };
+    const { sellToken, mocks } = await loadTrades({ signer, quote });
+    const result = await sellToken(MINT, "auto", { cfg: BASE_CFG, signer });
+    expect(mocks.getTokenBalanceInfo).toHaveBeenCalledWith("https://rpc.example", signer.address, MINT);
+    expect(mocks.quoteAndBuildSwap.mock.calls[0][0].quoteParams).toEqual({
+      inputMint: MINT,
+      outputMint: SOL,
+      amount: "50000000",
+      slippage: 1,
+      txVersion: "v0",
+      feeFromInput: false,
+    });
+    expect(result.solReceivedDecimal).toBe(2.25);
+  });
 
-    const { buyToken } = await import("../lib/trades.js");
-    await buyToken(MINT, 0.1, { cfg: { ...BASE_CFG, executionMode: "fast" } });
+  test("percent and fixed sells convert with mint decimals", async () => {
+    const { signer } = await makeSigner();
+    const { sellToken, mocks } = await loadTrades({ signer });
+    await sellToken(MINT, "10%", { cfg: BASE_CFG, signer });
+    await sellToken(MINT, 12.5, { cfg: BASE_CFG, signer });
+    const amounts = mocks.quoteAndBuildSwap.mock.calls.map(([args]) => args.quoteParams.amount);
+    expect(amounts).toEqual(["5000000", "12500000"]);
+  });
 
-    expect(tracker.performSwap).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        sendOptions: { skipPreflight: true },
-      })
-    );
+  test("rejects selling more than the balance", async () => {
+    const { signer } = await makeSigner();
+    const { sellToken, mocks } = await loadTrades({ signer });
+    await expect(sellToken(MINT, 51, { cfg: BASE_CFG, signer })).rejects.toThrow(/Insufficient token balance/);
+    expect(mocks.quoteAndBuildSwap).not.toHaveBeenCalled();
+  });
 
-    tracker.performSwap.mockClear();
-    const cfgWithoutMode = { ...BASE_CFG };
-    delete cfgWithoutMode.executionMode;
-    await buyToken(MINT, 0.1, { cfg: cfgWithoutMode });
-
-    expect(tracker.performSwap).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        sendOptions: { skipPreflight: true },
-      })
-    );
+  test("rejects selling an empty balance", async () => {
+    const { signer } = await makeSigner();
+    const { sellToken, mocks } = await loadTrades({
+      signer,
+      tokenBalance: { amount: 0n, decimals: 6, programId: null },
+    });
+    await expect(sellToken(MINT, "auto", { cfg: BASE_CFG, signer })).rejects.toThrow(/No token balance/);
+    expect(mocks.quoteAndBuildSwap).not.toHaveBeenCalled();
   });
 });

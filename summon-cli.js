@@ -11,7 +11,6 @@ import {
   normalizeConfigValue,
   PRIORITY_FEE_LEVELS,
   TX_VERSIONS,
-  EXECUTION_MODES,
 } from "./lib/config.js";
 import { storePrivateKey, getPrivateKey, deletePrivateKey, hasPrivateKey } from "./utils/keychain.js";
 import readline from "readline";
@@ -29,13 +28,14 @@ program
   .description("Summon Solana CLI")
   .showHelpAfterError(); // show help after invalid flags/args
 
-const CONFIG_KEY_SET = new Set([
-  ...CONFIG_KEYS.filter((key) => key !== "jito"),
-  "jito.enabled",
-  "jito.tip",
-]);
+const CONFIG_KEY_SET = new Set(CONFIG_KEYS);
 const CONFIG_HELP = [
-  { key: "rpcUrl", type: "string", note: "RPC URL (advancedTx=true is enforced)" },
+  {
+    key: "rpcUrl",
+    type: "string",
+    note: "Read-only RPC for balances, decimals, and doctor (default: public mainnet; optional override)",
+  },
+  { key: "raptorBaseUrl", type: "https URL", note: "SolanaTracker Raptor swap API base URL" },
   { key: "slippage", type: "number | auto", note: "Max slippage percentage" },
   { key: "priorityFee", type: "number | auto", note: "Priority fee in SOL" },
   {
@@ -44,22 +44,21 @@ const CONFIG_HELP = [
     note: "Required when priorityFee=auto",
   },
   { key: "txVersion", type: TX_VERSIONS.join(" | "), note: "Transaction version" },
-  {
-    key: "executionMode",
-    type: EXECUTION_MODES.join(" | "),
-    note: "basic enables RPC preflight; fast skips preflight (default)",
-  },
   { key: "showQuoteDetails", type: "true | false", note: "Print quote details after swaps" },
-  { key: "DEBUG_MODE", type: "true | false", note: "Enable verbose SDK logs" },
+  { key: "DEBUG_MODE", type: "true | false", note: "Enable verbose logs" },
   { key: "notificationsEnabled", type: "true | false", note: "Enable macOS notifications" },
-  { key: "jito.enabled", type: "true | false", note: "Enable Jito bundles" },
-  { key: "jito.tip", type: "number", note: "Tip in SOL when Jito enabled" },
 ];
 const WIZARD_FIELD_GUIDANCE = {
   rpcUrl: {
-    helper: "Use your SolanaTracker RPC URL. advancedTx=true is appended automatically.",
-    recommended: "Your dedicated SolanaTracker endpoint",
+    helper:
+      "Read-only Solana RPC for balances, mint decimals, and doctor. Swaps never go through it. Keep the public mainnet default or set your own endpoint.",
+    recommended: DEFAULT_CONFIG.rpcUrl,
     defaultValue: DEFAULT_CONFIG.rpcUrl,
+  },
+  raptorBaseUrl: {
+    helper: "SolanaTracker Raptor swap API. Quotes, builds, and sends swaps. Change only for a self-hosted Raptor (https only).",
+    recommended: DEFAULT_CONFIG.raptorBaseUrl,
+    defaultValue: DEFAULT_CONFIG.raptorBaseUrl,
   },
   slippage: {
     helper: "Max swap slippage percent. Use auto to let the backend choose dynamically.",
@@ -82,19 +81,13 @@ const WIZARD_FIELD_GUIDANCE = {
     recommended: DEFAULT_CONFIG.txVersion,
     defaultValue: DEFAULT_CONFIG.txVersion,
   },
-  executionMode: {
-    helper:
-      "basic runs RPC preflight (safer, slower). fast skips preflight (current low-latency path). Either way trusts SolanaTracker-built transactions.",
-    recommended: DEFAULT_CONFIG.executionMode,
-    defaultValue: DEFAULT_CONFIG.executionMode,
-  },
   showQuoteDetails: {
     helper: "Print full quote payload after swaps. Enable only when debugging swap math.",
     recommended: DEFAULT_CONFIG.showQuoteDetails,
     defaultValue: DEFAULT_CONFIG.showQuoteDetails,
   },
   DEBUG_MODE: {
-    helper: "Verbose SDK/network logging. Useful for diagnostics, noisy for regular trading.",
+    helper: "Verbose network logging. Useful for diagnostics, noisy for regular trading.",
     recommended: DEFAULT_CONFIG.DEBUG_MODE,
     defaultValue: DEFAULT_CONFIG.DEBUG_MODE,
   },
@@ -102,16 +95,6 @@ const WIZARD_FIELD_GUIDANCE = {
     helper: "macOS desktop notifications for trade and setup events.",
     recommended: DEFAULT_CONFIG.notificationsEnabled,
     defaultValue: DEFAULT_CONFIG.notificationsEnabled,
-  },
-  jitoEnabled: {
-    helper: "Bundle via Jito relays. Keep disabled unless you intentionally use Jito flow.",
-    recommended: DEFAULT_CONFIG.jito.enabled,
-    defaultValue: DEFAULT_CONFIG.jito.enabled,
-  },
-  jitoTip: {
-    helper: "Tip in SOL attached to Jito bundles when enabled.",
-    recommended: DEFAULT_CONFIG.jito.tip,
-    defaultValue: DEFAULT_CONFIG.jito.tip,
   },
 };
 
@@ -255,21 +238,17 @@ function renderStatusBox({ title, rows, tone }) {
 }
 
 function renderConfigSummary(cfg, configPath, title = "CONFIG") {
-  const jitoEnabled = cfg.jito?.enabled ? "true" : "false";
-  const jitoTip = cfg.jito?.enabled ? cfg.jito.tip : "-";
   const rows = [
     ["Config path", configPath],
     ["RPC URL", formatConfigDisplayValue("rpcUrl", cfg.rpcUrl)],
+    ["Raptor URL", cfg.raptorBaseUrl],
     ["Slippage", cfg.slippage],
     ["Priority fee", cfg.priorityFee],
     ["Priority level", cfg.priorityFeeLevel],
     ["Tx version", cfg.txVersion],
-    ["Execution mode", cfg.executionMode],
     ["Show quote", cfg.showQuoteDetails],
     ["Debug mode", cfg.DEBUG_MODE],
     ["Notifications", cfg.notificationsEnabled],
-    ["Jito enabled", jitoEnabled],
-    ["Jito tip (SOL)", jitoTip],
   ];
   console.log(formatBox({ title, rows }));
 }
@@ -293,32 +272,20 @@ async function promptNormalized(rl, label, key, { current, required = false } = 
   }
 }
 
-async function promptNumber(rl, label, { current, required = false } = {}) {
-  while (true) {
-    const suffix = current !== undefined ? ` [${toDisplayValue(current)}]` : "";
-    const answer = await askQuestion(rl, `${label}${suffix}: `);
-    if (!answer) {
-      if (required) {
-        console.log("⚠️  Value required.");
-        continue;
-      }
-      return current;
-    }
-    const num = Number(answer);
-    if (Number.isFinite(num) && num >= 0) {
-      return num;
-    }
-    console.log("⚠️  Invalid number. Use a non-negative value.");
-  }
-}
-
 async function runConfigWizard({ cfg, rl }) {
-  const nextCfg = { ...cfg, jito: { ...DEFAULT_CONFIG.jito, ...(cfg.jito || {}) } };
+  const nextCfg = { ...cfg };
 
   clearScreen();
   renderWizardHeader();
   renderWizardFieldGuidance("rpcUrl");
   nextCfg.rpcUrl = await promptNormalized(rl, "RPC URL", "rpcUrl", { current: nextCfg.rpcUrl });
+
+  clearScreen();
+  renderWizardHeader();
+  renderWizardFieldGuidance("raptorBaseUrl");
+  nextCfg.raptorBaseUrl = await promptNormalized(rl, "Raptor API URL", "raptorBaseUrl", {
+    current: nextCfg.raptorBaseUrl,
+  });
 
   clearScreen();
   renderWizardHeader();
@@ -356,14 +323,6 @@ async function runConfigWizard({ cfg, rl }) {
 
   clearScreen();
   renderWizardHeader();
-  renderWizardFieldGuidance("executionMode");
-  nextCfg.executionMode = await promptSelect(rl, "Execution mode", EXECUTION_MODES, {
-    current: nextCfg.executionMode ?? DEFAULT_CONFIG.executionMode,
-    required: true,
-  });
-
-  clearScreen();
-  renderWizardHeader();
   renderWizardFieldGuidance("showQuoteDetails");
   const showQuoteDetails = await promptSelect(rl, "Show quote details", ["true", "false"], {
     current: nextCfg.showQuoteDetails ? "true" : "false",
@@ -385,24 +344,6 @@ async function runConfigWizard({ cfg, rl }) {
     current: nextCfg.notificationsEnabled ? "true" : "false",
   });
   nextCfg.notificationsEnabled = notificationsEnabled === "true";
-
-  clearScreen();
-  renderWizardHeader();
-  renderWizardFieldGuidance("jitoEnabled");
-  const jitoEnabled = await promptSelect(rl, "Enable Jito bundles", ["true", "false"], {
-    current: nextCfg.jito.enabled ? "true" : "false",
-  });
-  nextCfg.jito.enabled = jitoEnabled === "true";
-  if (nextCfg.jito.enabled) {
-    clearScreen();
-    renderWizardHeader();
-    renderWizardFieldGuidance("jitoTip");
-    const requireTip = nextCfg.jito.tip === undefined || nextCfg.jito.tip === null;
-    nextCfg.jito.tip = await promptNumber(rl, "Jito tip (SOL)", {
-      current: nextCfg.jito.tip,
-      required: requireTip,
-    });
-  }
 
   return nextCfg;
 }
@@ -587,27 +528,19 @@ configCmd
       process.exit(1);
     }
     try {
-      if (key.startsWith("jito.")) {
-        const field = key.split(".")[1];
-        const nextJito = { ...(cfg.jito || DEFAULT_CONFIG.jito), [field]: parsedValue };
-        cfg.jito = normalizeConfigValue("jito", nextJito, { strict: true });
-      } else {
-        const normalizedValue = normalizeConfigValue(key, parsedValue, { strict: true });
-        cfg[key] = normalizedValue;
-        if (key === "priorityFee" && normalizedValue === "auto") {
-          console.log(
-            `ℹ️  priorityFeeLevel is required when priorityFee is auto. Current level: ${cfg.priorityFeeLevel}`
-          );
-        }
+      const normalizedValue = normalizeConfigValue(key, parsedValue, { strict: true });
+      cfg[key] = normalizedValue;
+      if (key === "priorityFee" && normalizedValue === "auto") {
+        console.log(
+          `ℹ️  priorityFeeLevel is required when priorityFee is auto. Current level: ${cfg.priorityFeeLevel}`
+        );
       }
     } catch (err) {
       console.error(`⚠️  ${err.message}`);
       process.exit(1);
     }
     await saveConfig(cfg);
-    const displayValue = key.startsWith("jito.")
-      ? toDisplayValue(cfg.jito?.[key.split(".")[1]])
-      : formatConfigDisplayValue(key, cfg[key]);
+    const displayValue = formatConfigDisplayValue(key, cfg[key]);
     console.log(`✅  Updated ${key} → ${displayValue} in ${configPath}`);
     renderConfigSummary(cfg, configPath);
   });
@@ -793,18 +726,14 @@ program
   .description("Open your wallet in the browser via SolanaTracker.io")
   .action(async () => {
     // Lazy-load heavier deps only when wallet command runs
-    const [{ Keypair }, { parsePrivateKeyToSecretKey }, { default: open }] = await Promise.all([
-      import("@solana/web3.js"),
+    const [{ deriveAddress }, { default: open }] = await Promise.all([
       import("./lib/privateKey.js"),
       import("open"),
     ]);
     try {
       const rawKey = await getPrivateKey();
-      // Shared parser (Base58 or JSON 32/64-byte); do not wipe — Keypair keeps the buffer.
-      const secretBytes = parsePrivateKeyToSecretKey(rawKey);
-      const keypair = Keypair.fromSecretKey(secretBytes);
-
-      const pubkey = keypair.publicKey.toBase58();
+      // Shared parser (Base58 or JSON 32/64-byte); raw secret bytes are wiped after signer creation.
+      const pubkey = await deriveAddress(rawKey);
       const url = `https://www.solanatracker.io/wallet/${pubkey}`;
       console.log(`🌐 Opening wallet in browser: ${url}`);
       await open(url);
@@ -877,9 +806,9 @@ FIRST TIME QUICKSTART:
   1) summon setup
      Saves config + stores your private key in Keychain.
   2) summon config wizard
-     Review RPC, fees, slippage, notifications, and Jito.
+     Review RPC, Raptor URL, fees, slippage, and notifications.
   3) summon doctor
-     Confirms RPC + swap API are healthy.
+     Confirms the read-only RPC and SolanaTracker Raptor are healthy.
   4) summon buy <mint> 0.01
      Start small while you learn.
 
@@ -891,7 +820,7 @@ TERMS:
 
 USAGE:
   summon setup
-      Run initial setup wizard (RPC, slippage, priority fees, Jito, etc.)
+      Run initial setup wizard (RPC, Raptor URL, slippage, priority fees, etc.)
 
   summon config view
       View current configuration
@@ -932,19 +861,16 @@ USAGE:
       Open your wallet on SolanaTracker.io
 
   summon doctor
-      Run diagnostics for config, Keychain, RPC, swap API, and notifications
+      Run diagnostics for config, Keychain, RPC, Raptor (health + quote), and notifications
 
   summon man
       Display this manual
 
 NOTES:
-  • This tool relies on SolanaTracker.io as its backend and won't work without them.
-      You can use the default RPC URL, but may see errors and issues because it’s free & public.
-      Signup for a free account here: https://go.solanatracker.io/scooby-carolan-sol-1qx2 (referral)
-      Use the new URL you are assigned in the config file.
-  • You may see errors about rate limits.  This is largely due to using the free endpoint,
-      but they do happen occasionally.  Your trade may still go through because those errors happen
-      while we're waiting for trade confirmation.
+  • Swaps are quoted, built, and sent by SolanaTracker Raptor (raptorBaseUrl, free, no API key).
+      Transactions are signed locally; only the signed transaction goes to Raptor.
+  • rpcUrl is read-only (balances, mint decimals, doctor). The default is public Solana mainnet,
+      which rate-limits. Set your own rpcUrl if you see rate-limit errors on balance lookups.
   • Use summon buy or summon sell for trades
   • Buying with "auto" is NOT supported — use a number or percent
   • Private keys rest in Keychain (not config.json); they load into process memory for signing
@@ -956,14 +882,10 @@ NOTES:
   • Quote details can be toggled in config or during setup
   • Always confirm transactions via returned TXID and fees
 
-executionMode:
-  basic — enable Solana RPC preflight simulation before accepting the tx
-  fast  — skip preflight for lower latency (default); higher risk if swap API is hostile
-
 Threat model (summary):
   • Private keys live in macOS Keychain at rest; in process memory while summon runs
   • Same-user malware can often read Keychain items; this is not a hardware wallet
-  • Swap transactions are built by SolanaTracker and signed locally — you trust that service
+  • Swap transactions are built by SolanaTracker Raptor and signed locally — you trust that service
 
 Enjoy the chaos. 🪖
     `);

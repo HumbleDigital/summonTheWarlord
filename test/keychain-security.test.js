@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { Keypair } from "@solana/web3.js";
+import { generateTestKey } from "./helpers/keys.js";
 import bs58 from "bs58";
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ describe("storePrivateKey security", () => {
     }));
     jest.spyOn(console, "log").mockImplementation(() => {});
 
-    const encoded = bs58.encode(Keypair.generate().secretKey);
+    const encoded = bs58.encode(generateTestKey().secretKey);
     const { storePrivateKey } = await import("../utils/keychain.js");
     await storePrivateKey(`  ${encoded}  `);
     expect(setPassword).toHaveBeenCalledWith(
@@ -46,7 +46,7 @@ describe("storePrivateKey security", () => {
   });
 
   test("logger/error paths never include the raw secret", async () => {
-    const secret = bs58.encode(Keypair.generate().secretKey);
+    const secret = bs58.encode(generateTestKey().secretKey);
     const setPassword = jest.fn().mockRejectedValue(new Error(`boom ${secret}`));
     const loggerError = jest.fn();
     jest.unstable_mockModule("keytar", () => ({

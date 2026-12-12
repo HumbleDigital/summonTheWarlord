@@ -1,158 +1,225 @@
-import { beforeEach, describe, expect, jest, test } from "@jest/globals";
-import { Keypair } from "@solana/web3.js";
-import bs58 from "bs58";
+import { afterEach, beforeEach, describe, expect, test } from "@jest/globals";
+import { installFetchMock } from "./helpers/fetch.js";
+import * as swapClient from "../lib/swapClient.js";
 
+const {
+  AFFILIATE_FEE_ACCOUNT,
+  RaptorError,
+  buildSwap,
+  checkRaptorHealth,
+  getQuote,
+  getTransactionStatus,
+  quoteAndBuildSwap,
+  sendTransaction,
+  toRaptorPriorityFee,
+  toSlippageBps,
+} = swapClient;
+
+const BASE = "https://raptor.test";
+const SOL = "So11111111111111111111111111111111111111112";
+const MINT = "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN";
+const WALLET = "8aBKXBErcp1Bi5LmaeGnaXCj9ot7PE4T2wuqHQfeT5E6";
+const SIG = "2BfkdW9NWGm9chRf4AdNpq5yBHrgScBLrb9P6ym5scfSA8tcECJgBxzDhS7dEd5McFeTPu1zNyvVjR5L1jaA7ijg";
+
+let originalFetch;
 beforeEach(() => {
-  jest.resetModules();
-  jest.clearAllMocks();
+  originalFetch = global.fetch;
+});
+afterEach(() => {
+  global.fetch = originalFetch;
 });
 
-describe("swap client memoization", () => {
-  test("reuses memoized client and warns once for conflicting cfg rpcUrl", async () => {
-    const loggerWarn = jest.fn();
-
-    jest.unstable_mockModule("solana-swap", () => ({ SolanaTracker: class {} }));
-    jest.unstable_mockModule("../utils/logger.js", () => ({ logger: { warn: loggerWarn, error: jest.fn() } }));
-
-    const { getSwapClient, setSwapClientFactory } = await import("../lib/swapClient.js");
-
-    const client = { id: "memoized-client" };
-    const factory = jest.fn().mockResolvedValue(client);
-    setSwapClientFactory(factory);
-
-    const first = await getSwapClient({ cfg: { rpcUrl: "https://rpc-a.example" } });
-    const second = await getSwapClient({ cfg: { rpcUrl: "https://rpc-b.example" } });
-    const third = await getSwapClient({ cfg: { rpcUrl: "https://rpc-c.example" } });
-
-    expect(first).toBe(client);
-    expect(second).toBe(client);
-    expect(third).toBe(client);
-    expect(factory).toHaveBeenCalledTimes(1);
-    expect(loggerWarn).toHaveBeenCalledTimes(1);
-    expect(loggerWarn).toHaveBeenCalledWith(
-      "getSwapClient received cfg.rpcUrl that differs from the memoized client; reusing existing client."
-    );
+describe("param mapping", () => {
+  test("slippage auto maps to dynamic, percent maps to bps", () => {
+    expect(toSlippageBps("auto")).toBe("dynamic");
+    expect(toSlippageBps(10)).toBe("1000");
+    expect(toSlippageBps(0.5)).toBe("50");
   });
 
-  test("does not warn when follow-up cfg resolves to the same advancedTx rpcUrl", async () => {
-    const loggerWarn = jest.fn();
+  test("priorityFee auto uses the level; numeric SOL becomes lamports", () => {
+    expect(toRaptorPriorityFee("auto", "high")).toBe("high");
+    expect(toRaptorPriorityFee(0.0005, "high")).toBe("500000");
+    expect(toRaptorPriorityFee(0, "medium")).toBe("0");
+  });
 
-    jest.unstable_mockModule("solana-swap", () => ({ SolanaTracker: class {} }));
-    jest.unstable_mockModule("../utils/logger.js", () => ({ logger: { warn: loggerWarn, error: jest.fn() } }));
-
-    const { getSwapClient, setSwapClientFactory } = await import("../lib/swapClient.js");
-
-    const client = { id: "memoized-client" };
-    const factory = jest.fn().mockResolvedValue(client);
-    setSwapClientFactory(factory);
-
-    await getSwapClient({ cfg: { rpcUrl: "https://rpc.example" } });
-    await getSwapClient({ cfg: { rpcUrl: "https://rpc.example?advancedTx=true" } });
-
-    expect(factory).toHaveBeenCalledTimes(1);
-    expect(loggerWarn).not.toHaveBeenCalled();
+  test("2.x SolanaTracker helpers are gone", () => {
+    expect(swapClient.ensureAdvancedTx).toBeUndefined();
+    expect(swapClient.getSwapClient).toBeUndefined();
   });
 });
 
-describe("defaultFactory debug gating and keypair secret integrity", () => {
-  async function loadDefaultFactoryWithMocks({ debugMode, secretBase58, mockPrivateKey = true }) {
-    const SolanaTracker = jest.fn().mockImplementation(function (keypair, rpcUrl, apiKey, debug) {
-      this.keypair = keypair;
-      this.rpcUrl = rpcUrl;
-      this.apiKey = apiKey;
-      this.debug = debug;
-      this.setDebug = jest.fn();
+describe("getQuote", () => {
+  test("sends amount, fee params, and V0 without userPublicKey when omitted", async () => {
+    const { calls } = installFetchMock(() => ({ body: { amountOut: "7845" } }));
+    const quote = await getQuote({
+      baseUrl: `${BASE}/`,
+      inputMint: SOL,
+      outputMint: MINT,
+      amount: "100000",
+      slippage: "auto",
+      feeFromInput: true,
     });
+    expect(quote.amountOut).toBe("7845");
+    const { url } = calls[0];
+    expect(url.origin + url.pathname).toBe(`${BASE}/quote`);
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      inputMint: SOL,
+      outputMint: MINT,
+      amount: "100000",
+      slippageBps: "dynamic",
+      txVersion: "V0",
+      feeAccount: AFFILIATE_FEE_ACCOUNT,
+      feeBps: "40",
+      feeFromInput: "true",
+    });
+  });
 
-    jest.unstable_mockModule("solana-swap", () => ({ SolanaTracker }));
-    jest.unstable_mockModule("../utils/logger.js", () => ({
-      logger: { warn: jest.fn(), error: jest.fn() },
-    }));
-    jest.unstable_mockModule("../utils/keychain.js", () => ({
-      getPrivateKey: jest.fn().mockResolvedValue(secretBase58),
-    }));
-    jest.unstable_mockModule("../utils/notify.js", () => ({ notify: jest.fn() }));
+  test("legacy txVersion disables JIT routing and sell fees come from output", async () => {
+    const { calls } = installFetchMock(() => ({ body: { amountOut: "1" } }));
+    await getQuote({
+      baseUrl: BASE,
+      inputMint: MINT,
+      outputMint: SOL,
+      amount: "5",
+      slippage: 2,
+      txVersion: "legacy",
+      userPublicKey: WALLET,
+      feeFromInput: false,
+    });
+    const params = calls[0].url.searchParams;
+    expect(params.get("txVersion")).toBe("LEGACY");
+    expect(params.get("jitRouting")).toBe("false");
+    expect(params.get("slippageBps")).toBe("200");
+    expect(params.get("feeFromInput")).toBe("false");
+    expect(params.get("userPublicKey")).toBe(WALLET);
+  });
 
-    let parsePrivateKeyToSecretKey;
-    if (mockPrivateKey) {
-      parsePrivateKeyToSecretKey = jest.fn((secret) => {
-        const decoded = bs58.decode(String(secret).trim());
-        return decoded instanceof Uint8Array ? decoded : Uint8Array.from(decoded);
-      });
-      jest.unstable_mockModule("../lib/privateKey.js", () => ({
-        parsePrivateKeyToSecretKey,
-        wipeBytes: jest.fn((bytes) => {
-          if (bytes && bytes.fill) bytes.fill(0);
-        }),
-      }));
-    }
+  test("plain-text 422 errors surface cleanly", async () => {
+    installFetchMock(() => ({ status: 422, body: "Failed to deserialize query string: amount" }));
+    const err = await getQuote({ baseUrl: BASE, inputMint: SOL, outputMint: MINT, amount: "x", slippage: 1 })
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(RaptorError);
+    expect(err.status).toBe(422);
+    expect(err.message).toBe("Raptor /quote failed (HTTP 422): Failed to deserialize query string: amount");
+  });
 
-    const { getSwapClient } = await import("../lib/swapClient.js");
-    const cfg = {
-      rpcUrl: "https://rpc.example",
-      DEBUG_MODE: debugMode,
-      notificationsEnabled: false,
+  test("JSON errors use the error field", async () => {
+    installFetchMock(() => ({ status: 400, body: { error: "Invalid output mint", code: 400 } }));
+    await expect(
+      getQuote({ baseUrl: BASE, inputMint: SOL, outputMint: "bad", amount: "1", slippage: 1 })
+    ).rejects.toThrow("Raptor /quote failed (HTTP 400): Invalid output mint");
+  });
+
+  test("network failures become RaptorError", async () => {
+    global.fetch = async () => {
+      throw new TypeError("fetch failed");
     };
-    const client = await getSwapClient({ cfg });
-    return { SolanaTracker, parsePrivateKeyToSecretKey, client };
-  }
-
-  test("passes debug=false when NODE_ENV is development but DEBUG_MODE is false", async () => {
-    const prev = process.env.NODE_ENV;
-    process.env.NODE_ENV = "development";
-    try {
-      const original = Keypair.generate();
-      const secretBase58 = bs58.encode(original.secretKey);
-      const { SolanaTracker, parsePrivateKeyToSecretKey, client } =
-        await loadDefaultFactoryWithMocks({ debugMode: false, secretBase58 });
-
-      expect(parsePrivateKeyToSecretKey).toHaveBeenCalledWith(secretBase58);
-      expect(SolanaTracker).toHaveBeenCalledTimes(1);
-      const [keypair, , , debugArg] = SolanaTracker.mock.calls[0];
-      expect(debugArg).toBe(false);
-      // Live Keypair secret must remain non-zero and match input (not wiped).
-      expect(keypair.secretKey.every((b) => b === 0)).toBe(false);
-      expect(Buffer.from(keypair.secretKey).equals(Buffer.from(original.secretKey))).toBe(true);
-      expect(client.keypair).toBe(keypair);
-    } finally {
-      process.env.NODE_ENV = prev;
-    }
+    await expect(checkRaptorHealth(BASE)).rejects.toThrow(/Raptor \/health request failed: fetch failed/);
   });
+});
 
-  test("passes debug=true when DEBUG_MODE is true", async () => {
-    const prev = process.env.NODE_ENV;
-    process.env.NODE_ENV = "production";
-    try {
-      const secretBase58 = bs58.encode(Keypair.generate().secretKey);
-      const { SolanaTracker, client } = await loadDefaultFactoryWithMocks({
-        debugMode: true,
-        secretBase58,
-      });
-
-      expect(SolanaTracker).toHaveBeenCalledTimes(1);
-      const [, , , debugArg] = SolanaTracker.mock.calls[0];
-      expect(debugArg).toBe(true);
-      expect(client.setDebug).toHaveBeenCalledWith(true);
-    } finally {
-      process.env.NODE_ENV = prev;
-    }
-  });
-
-  test("defaultFactory with real privateKey leaves Keypair.secretKey intact", async () => {
-    const original = Keypair.generate();
-    const secretBase58 = bs58.encode(original.secretKey);
-    const { SolanaTracker, client } = await loadDefaultFactoryWithMocks({
-      debugMode: false,
-      secretBase58,
-      mockPrivateKey: false,
+describe("buildSwap and quoteAndBuildSwap", () => {
+  test("posts userPublicKey, unchanged quoteResponse, and priorityFee", async () => {
+    const quote = { amountOut: "1", quoteId: "abc" };
+    const { calls } = installFetchMock(() => ({
+      body: { swapTransaction: "AQID", lastValidBlockHeight: 1, prioritizationFeeLamports: 9700 },
+    }));
+    const swap = await buildSwap({
+      baseUrl: BASE,
+      userPublicKey: WALLET,
+      quoteResponse: quote,
+      priorityFee: 0.001,
+      priorityFeeLevel: "medium",
     });
+    expect(swap.swapTransaction).toBe("AQID");
+    expect(calls[0].init.method).toBe("POST");
+    expect(calls[0].body).toEqual({ userPublicKey: WALLET, quoteResponse: quote, priorityFee: "1000000" });
+  });
 
-    const keypair = SolanaTracker.mock.calls[0][0];
-    expect(keypair.secretKey).toBeInstanceOf(Uint8Array);
-    expect(keypair.secretKey.length).toBe(64);
-    expect(keypair.secretKey.every((b) => b === 0)).toBe(false);
-    expect(Buffer.from(keypair.secretKey).equals(Buffer.from(original.secretKey))).toBe(true);
-    expect(keypair.publicKey.equals(original.publicKey)).toBe(true);
-    expect(client.keypair).toBe(keypair);
+  test("rejects a /swap response without swapTransaction", async () => {
+    installFetchMock(() => ({ body: { lastValidBlockHeight: 1 } }));
+    await expect(
+      buildSwap({ baseUrl: BASE, userPublicKey: WALLET, quoteResponse: {}, priorityFee: "auto" })
+    ).rejects.toThrow(/missing swapTransaction/);
+  });
+
+  test("re-quotes once when the execution plan expired", async () => {
+    let swaps = 0;
+    const { calls } = installFetchMock((url) => {
+      if (url.pathname === "/quote") return { body: { amountOut: "1", n: calls.length } };
+      swaps += 1;
+      return swaps === 1
+        ? { status: 500, body: { error: "Failed to build swap: Execution plan expired", code: 500 } }
+        : { body: { swapTransaction: "AQID" } };
+    });
+    const { swap } = await quoteAndBuildSwap({
+      baseUrl: BASE,
+      quoteParams: { inputMint: SOL, outputMint: MINT, amount: "1", slippage: 1, feeFromInput: true },
+      userPublicKey: WALLET,
+      priorityFee: "auto",
+      priorityFeeLevel: "medium",
+    });
+    expect(swap.swapTransaction).toBe("AQID");
+    expect(calls.map((c) => c.url.pathname)).toEqual(["/quote", "/swap", "/quote", "/swap"]);
+  });
+
+  test("gives up after the second expired plan and does not retry other 500s", async () => {
+    installFetchMock((url) => (url.pathname === "/quote"
+      ? { body: { amountOut: "1" } }
+      : { status: 500, body: { error: "Failed to build swap: Execution plan expired" } }));
+    const args = {
+      baseUrl: BASE,
+      quoteParams: { inputMint: SOL, outputMint: MINT, amount: "1", slippage: 1 },
+      userPublicKey: WALLET,
+      priorityFee: "auto",
+    };
+    await expect(quoteAndBuildSwap(args)).rejects.toThrow(/Execution plan expired/);
+
+    const { calls } = installFetchMock((url) => (url.pathname === "/quote"
+      ? { body: { amountOut: "1" } }
+      : { status: 500, body: { error: "validation rejected" } }));
+    await expect(quoteAndBuildSwap(args)).rejects.toThrow(/validation rejected/);
+    expect(calls).toHaveLength(2);
+  });
+});
+
+describe("sendTransaction", () => {
+  test("posts only the signed transaction", async () => {
+    const { calls } = installFetchMock(() => ({
+      body: { signature: SIG, signature_base64: "c2ln", success: true },
+    }));
+    const result = await sendTransaction({ baseUrl: BASE, signedTransactionBase64: "AQID" });
+    expect(result).toEqual({ signature: SIG, signature_base64: "c2ln", success: true });
+    expect(calls[0].url.pathname).toBe("/send-transaction");
+    expect(calls[0].body).toEqual({ transaction: "AQID" });
+  });
+
+  test("surfaces 400 for bad transactions", async () => {
+    installFetchMock(() => ({ status: 400, body: { error: "Invalid signed transaction", code: 400 } }));
+    await expect(sendTransaction({ baseUrl: BASE, signedTransactionBase64: "AA" })).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+});
+
+describe("getTransactionStatus", () => {
+  test("returns Raptor status on 200", async () => {
+    installFetchMock(() => ({ body: { signature: SIG, status: "confirmed", sent_at: 1, slot: 9 } }));
+    await expect(getTransactionStatus({ baseUrl: BASE, signature: SIG })).resolves.toMatchObject({
+      status: "confirmed",
+      slot: 9,
+    });
+  });
+
+  test("maps 404 to not_found", async () => {
+    installFetchMock(() => ({ status: 404, body: { error: "Transaction not found.", code: 404 } }));
+    await expect(getTransactionStatus({ baseUrl: BASE, signature: SIG })).resolves.toEqual({
+      status: "not_found",
+    });
+  });
+
+  test("throws on 503 so callers can retry", async () => {
+    installFetchMock(() => ({ status: 503, body: "Service Unavailable" }));
+    await expect(getTransactionStatus({ baseUrl: BASE, signature: SIG })).rejects.toMatchObject({ status: 503 });
   });
 });
