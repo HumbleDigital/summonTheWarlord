@@ -52,6 +52,21 @@ describe("trade verification behavior", () => {
     expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({ title: "❌ Swap Failed" }));
   });
 
+  test("surfaces a decoded slippage error when confirmation failed on-chain", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({
+      signer,
+      confirmation: { status: "failed", err: "InstructionError(1, Custom(6001))" },
+    });
+    const err = await buyToken(MINT, 0.1, { cfg: NOTIFY_CFG, signer }).catch((e) => e);
+    expect(err.name).toBe("SwapError");
+    expect(err.message).toMatch(/Slippage exceeded/);
+    expect(err.message).toMatch(/MinReturnNotReached/);
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({
+      message: expect.stringMatching(/Slippage exceeded/),
+    }));
+  });
+
   test("throws a short SwapError with txid when Raptor reports failed", async () => {
     const { signer } = await makeSigner();
     const { buyToken, mocks } = await loadTrades({
