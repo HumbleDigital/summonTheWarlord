@@ -46,8 +46,9 @@ afterEach(() => {
 
 describe("read-only RPC helpers", () => {
   test("getSolBalanceLamports returns bigint lamports", async () => {
-    rpcRouter({ getBalance: { context: { slot: 1 }, value: 1_500_000_000 } });
+    const { calls } = rpcRouter({ getBalance: { context: { slot: 1 }, value: 1_500_000_000 } });
     await expect(getSolBalanceLamports(nextUrl(), OWNER)).resolves.toBe(1_500_000_000n);
+    expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
   });
 
   test("getTokenBalanceInfo filters by mint and sums accounts across token programs", async () => {
