@@ -47,14 +47,19 @@ describe("buyToken", () => {
     });
   });
 
-  test("a 100% buy reserves the signature fee and then the built priority fee", async () => {
+  test("a 100% buy reserves wallet rent and the signature fee, then the built priority fee", async () => {
     const { signer } = await makeSigner();
     const { buyToken, mocks } = await loadTrades({ signer, solBalance: 2_000_000_000n });
-    await buyToken(MINT, "100%", { cfg: BASE_CFG, signer });
+    await buyToken(MINT, "100%", { cfg: { ...BASE_CFG, notificationsEnabled: true }, signer });
+    expect(mocks.getRentExemptLamports).toHaveBeenCalledWith("https://rpc.example", 0);
     expect(mocks.quoteAndBuildSwap.mock.calls.map(([args]) => args.quoteParams.amount)).toEqual([
-      "1999995000",
-      "1999985300",
+      "1999104120",
+      "1999094420",
     ]);
+    expect(mocks.notify).toHaveBeenCalledWith(expect.objectContaining({
+      title: "🟢 Buy Completed",
+      message: expect.stringContaining("1.99909442 SOL"),
+    }));
   });
 
   test("a percent buy reserves token-account rent and a fixed priority fee before quoting", async () => {
@@ -66,7 +71,44 @@ describe("buyToken", () => {
     });
     await buyToken(MINT, "100%", { cfg: { ...BASE_CFG, priorityFee: 0.001 }, signer });
     expect(mocks.quoteAndBuildSwap).toHaveBeenCalledTimes(1);
-    expect(mocks.quoteAndBuildSwap.mock.calls[0][0].quoteParams.amount).toBe("1996955720");
+    expect(mocks.quoteAndBuildSwap.mock.calls[0][0].quoteParams.amount).toBe("1996064840");
+  });
+
+  test("a percent buy without a mint fails before any RPC call", async () => {
+    const { signer } = await makeSigner();
+    const { resolveBuyAmount, mocks } = await loadTrades({ signer });
+    await expect(
+      resolveBuyAmount("50%", { rpcUrl: "https://rpc.example", owner: signer.address })
+    ).rejects.toThrow(/mint/);
+    expect(mocks.getSolBalanceLamports).not.toHaveBeenCalled();
+    expect(mocks.getNewTokenAccountRentLamports).not.toHaveBeenCalled();
+  });
+
+  test("does not send when the built priority fee exceeds the balance", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer, solBalance: 2_000_000_000n });
+    mocks.quoteAndBuildSwap.mockImplementation(async () => ({
+      quote: { amountIn: "1", amountOut: "1", priceImpact: 0 },
+      swap: { swapTransaction: "AAAA", prioritizationFeeLamports: 2_000_000_000 },
+    }));
+    await expect(buyToken(MINT, "100%", { cfg: BASE_CFG, signer })).rejects.toThrow(/wallet rent/);
+    expect(mocks.quoteAndBuildSwap).toHaveBeenCalledTimes(1);
+    expect(mocks.sendTransaction).not.toHaveBeenCalled();
+  });
+
+  test("does not send when a second quote still does not leave the wallet rent-exempt", async () => {
+    const { signer } = await makeSigner();
+    const { buyToken, mocks } = await loadTrades({ signer, solBalance: 2_000_000_000n });
+    mocks.quoteAndBuildSwap.mockImplementation(async () => ({
+      quote: { amountIn: "1", amountOut: "1", priceImpact: 0 },
+      swap: {
+        swapTransaction: "AAAA",
+        prioritizationFeeLamports: mocks.quoteAndBuildSwap.mock.calls.length === 1 ? 9_700 : 1_000_000_000,
+      },
+    }));
+    await expect(buyToken(MINT, "100%", { cfg: BASE_CFG, signer })).rejects.toThrow(/wallet rent/);
+    expect(mocks.quoteAndBuildSwap).toHaveBeenCalledTimes(2);
+    expect(mocks.sendTransaction).not.toHaveBeenCalled();
   });
 
   test("rejects a percent buy that cannot pay the network fee", async () => {

@@ -6,6 +6,7 @@ import {
   checkRpcHealth,
   getMintDecimals,
   getNewTokenAccountRentLamports,
+  getRentExemptLamports,
   getSolBalanceLamports,
   getTokenBalanceInfo,
 } from "../lib/rpc.js";
@@ -134,9 +135,21 @@ describe("read-only RPC helpers", () => {
       getMinimumBalanceForRentExemption: 2_039_280,
     });
     await expect(getNewTokenAccountRentLamports(nextUrl(), OWNER, MINT)).resolves.toBe(2_039_280n);
+    expect(calls.map(({ body }) => body.method)).toEqual([
+      "getTokenAccountsByOwner",
+      "getAccountInfo",
+      "getMinimumBalanceForRentExemption",
+    ]);
     const rentCall = calls.find(({ body }) => body.method === "getMinimumBalanceForRentExemption");
     expect(String(rentCall.body.params[0])).toBe("165");
     expect(rentCall.init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  test("getRentExemptLamports requests an exemption for the given data length", async () => {
+    const { calls } = rpcRouter({ getMinimumBalanceForRentExemption: 890_880 });
+    await expect(getRentExemptLamports(nextUrl(), 0)).resolves.toBe(890_880n);
+    const rentCall = calls.find(({ body }) => body.method === "getMinimumBalanceForRentExemption");
+    expect(String(rentCall.body.params[0])).toBe("0");
   });
 
   test("getNewTokenAccountRentLamports requests a 182-byte exemption for a new Token-2022 account", async () => {

@@ -150,6 +150,7 @@ npm install -g @vault77/summon@latest
 - New key: `raptorBaseUrl` (https only).
 - The 0.4% platform fee is now taken from the SOL side of each swap: from the SOL you spend on buys, from the SOL you receive on sells. 2.x added it on top of buys.
 - `DEBUG_MODE` is removed and stripped from `config.json` on load. Set `WARLORD_LOG_LEVEL` for verbose logs.
+- A percent buy leaves the signature fee, the wallet rent-exempt minimum, and rent for a new token account. The completion notice shows the SOL that was quoted.
 
 ### Notes for 2.3.x
 
