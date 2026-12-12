@@ -57,7 +57,7 @@
     "eslint": "9.39.5",
     "eslint-plugin-import": "^2.32.0",
     "globals": "17.15.0",
-    "jest": "30.4.2"
+    "jest": "30.5.2"
   },
   "dependencies": {
     "@solana/kit": "8.6.0",
@@ -66,5 +66,11 @@
     "fs-extra": "11.4.1",
     "keytar": "^7.9.0",
     "open": "11.0.4"
+  },
+  "overrides": {
+    "jest": {
+      "glob": "^14.0.7",
+      "minimatch": "^11.0.10"
+    }
   }
 }
