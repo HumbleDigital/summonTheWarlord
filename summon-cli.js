@@ -806,9 +806,9 @@ FIRST TIME QUICKSTART:
   1) summon setup
      Saves config + stores your private key in Keychain.
   2) summon config wizard
-     Review RPC, fees, slippage, notifications, and Jito.
+     Review RPC, Raptor URL, fees, slippage, and notifications.
   3) summon doctor
-     Confirms RPC + swap API are healthy.
+     Confirms the read-only RPC and SolanaTracker Raptor are healthy.
   4) summon buy <mint> 0.01
      Start small while you learn.
 
@@ -820,7 +820,7 @@ TERMS:
 
 USAGE:
   summon setup
-      Run initial setup wizard (RPC, slippage, priority fees, Jito, etc.)
+      Run initial setup wizard (RPC, Raptor URL, slippage, priority fees, etc.)
 
   summon config view
       View current configuration
@@ -861,19 +861,16 @@ USAGE:
       Open your wallet on SolanaTracker.io
 
   summon doctor
-      Run diagnostics for config, Keychain, RPC, swap API, and notifications
+      Run diagnostics for config, Keychain, RPC, Raptor (health + quote), and notifications
 
   summon man
       Display this manual
 
 NOTES:
-  • This tool relies on SolanaTracker.io as its backend and won't work without them.
-      You can use the default RPC URL, but may see errors and issues because it’s free & public.
-      Signup for a free account here: https://go.solanatracker.io/scooby-carolan-sol-1qx2 (referral)
-      Use the new URL you are assigned in the config file.
-  • You may see errors about rate limits.  This is largely due to using the free endpoint,
-      but they do happen occasionally.  Your trade may still go through because those errors happen
-      while we're waiting for trade confirmation.
+  • Swaps are quoted, built, and sent by SolanaTracker Raptor (raptorBaseUrl, free, no API key).
+      Transactions are signed locally; only the signed transaction goes to Raptor.
+  • rpcUrl is read-only (balances, mint decimals, doctor). The default is public Solana mainnet,
+      which rate-limits. Set your own rpcUrl if you see rate-limit errors on balance lookups.
   • Use summon buy or summon sell for trades
   • Buying with "auto" is NOT supported — use a number or percent
   • Private keys rest in Keychain (not config.json); they load into process memory for signing
@@ -885,14 +882,10 @@ NOTES:
   • Quote details can be toggled in config or during setup
   • Always confirm transactions via returned TXID and fees
 
-executionMode:
-  basic — enable Solana RPC preflight simulation before accepting the tx
-  fast  — skip preflight for lower latency (default); higher risk if swap API is hostile
-
 Threat model (summary):
   • Private keys live in macOS Keychain at rest; in process memory while summon runs
   • Same-user malware can often read Keychain items; this is not a hardware wallet
-  • Swap transactions are built by SolanaTracker and signed locally — you trust that service
+  • Swap transactions are built by SolanaTracker Raptor and signed locally — you trust that service
 
 Enjoy the chaos. 🪖
     `);
