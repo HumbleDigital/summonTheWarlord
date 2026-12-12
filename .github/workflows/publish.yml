@@ -53,7 +53,7 @@ jobs:
         run: npm sbom --sbom-format cyclonedx --json > npm-sbom.json
 
       - name: Upload npm SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: npm-sbom-${{ github.ref_name }}
           path: npm-sbom.json
