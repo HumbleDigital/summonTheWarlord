@@ -32,7 +32,7 @@
 ## Security-related modules
 - `lib/privateKey.js` — async parse/validate of Base58 or JSON 32/64-byte material via WebCrypto Ed25519; `createSignerFromSecretKey` builds a Kit `KeyPairSigner` and wipes the raw bytes.
 - `lib/secretInput.js` — interactive-only secret entry guard.
-- `lib/redact.js` — RPC URL redaction for operator-facing config display.
+- `lib/redact.js` — RPC and Raptor URL redaction for operator-facing config display.
 - `lib/swapClient.js` — Raptor HTTP client (quote, swap, send-transaction, status); reads text before JSON because some 400/422 errors are plain text.
 - `lib/rpc.js` — read-only Kit RPC (SOL/token balances for SPL Token and Token-2022, mint decimals, health).
 - `utils/keychain.js` — Keychain store/get/delete via `keytar`.

@@ -61,7 +61,7 @@ npm install -g @vault77/summon@latest
 
 After send, the CLI polls Raptor `GET /transaction/{signature}` for up to 50
 seconds. `confirmed` counts as confirmed; `failed` and `expired` are reported
-as failures. Timeout is **UNKNOWN** with the Orb Markets explorer link — not
+as failures. Timeout is **UNKNOWN** with the SolanaTracker explorer link, not
 FAILED.
 
 ### RPC API keys in URLs

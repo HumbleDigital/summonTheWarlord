@@ -139,7 +139,7 @@ const ANSI = {
 const paint = (text, color) => (COLOR_ENABLED ? `${color}${text}${ANSI.reset}` : text);
 
 function formatConfigDisplayValue(key, value) {
-  if (key === "rpcUrl") {
+  if (key === "rpcUrl" || key === "raptorBaseUrl") {
     return redactSensitiveUrl(value);
   }
   return toDisplayValue(value);
@@ -241,7 +241,7 @@ function renderConfigSummary(cfg, configPath, title = "CONFIG") {
   const rows = [
     ["Config path", configPath],
     ["RPC URL", formatConfigDisplayValue("rpcUrl", cfg.rpcUrl)],
-    ["Raptor URL", cfg.raptorBaseUrl],
+    ["Raptor URL", formatConfigDisplayValue("raptorBaseUrl", cfg.raptorBaseUrl)],
     ["Slippage", cfg.slippage],
     ["Priority fee", cfg.priorityFee],
     ["Priority level", cfg.priorityFeeLevel],
@@ -876,7 +876,7 @@ NOTES:
   • Private key entry requires an interactive terminal (non-TTY paste/pipe is refused)
   • Notifications are optional. Toggle notificationsEnabled in config if you want silence.
   • Swaps show Pending → Success / Failed / Unknown. Unknown means confirmation timed out —
-    open the Orb Markets link; the swap may still have landed:
+    open the SolanaTracker explorer link; the swap may still have landed:
       https://www.solanatracker.io/explorer/tx/<txid>
   • Quote details can be toggled in config or during setup
   • Always confirm transactions via returned TXID and fees
