@@ -4,7 +4,7 @@
 ![Node](https://img.shields.io/badge/node-%3E%3D24.24.0-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-macOS-blue)
 
-An open-source, macOS-native Solana swap CLI (`summon`) by Humble Digital, built to be faster and cheaper than web trading platforms. Swaps are quoted, built, and submitted directly through SolanaTracker Raptor with no API key required, and carry a 0.4% platform fee on the SOL side with no browser overhead.
+An open-source, macOS-native Solana swap CLI (`summon`) by Humble Digital, built to be faster and cheaper than web trading platforms. Swaps are quoted, built, and submitted directly through [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx) with no API key required, and carry a 0.4% platform fee on the SOL side with no browser overhead.
 
 Your keys stay under your control. Private keys live inside macOS Keychain encryption, load into process memory only for local `@solana/kit` signing, and have raw bytes wiped after import. No accounts, no logins, and no web tracking, with your choice of public mainnet RPC or a custom `rpcUrl`. The full source is open: go ahead, have your AI agent scan it. Includes an interactive setup wizard, `summon doctor` diagnostics, and optional macOS notifications.
 
@@ -25,7 +25,7 @@ First-time operator? Run `summon man` first for the built-in walkthrough.
 
 Have these inputs ready:
 
-- Nothing else to sign up for: swaps go through SolanaTracker Raptor (free, no API key) and read-only lookups use public Solana mainnet RPC by default. Bring your own `rpcUrl` only if you want to.
+- Nothing else to sign up for: swaps go through [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx) (free, no API key) and read-only lookups use public Solana mainnet RPC by default. Bring your own `rpcUrl` only if you want to.
 - Wallet private key in an accepted format:
   - Base58 **64-byte** secret key, or Base58 **32-byte** seed
   - JSON byte array of **64** or **32** numbers (example: `[12,34,...]`)
@@ -145,7 +145,7 @@ npm install -g @vault77/summon@latest
 ### Notes for 3.0.0
 
 - Requires Node.js >= 24.24.0.
-- Swaps are quoted, built, and sent by [SolanaTracker Raptor](https://docs.solanatracker.io/raptor) and signed locally with `@solana/kit`. `solana-swap` and `@solana/web3.js` are gone.
+- Swaps are quoted, built, and sent by [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx) and signed locally with `@solana/kit`. `solana-swap` and `@solana/web3.js` are gone.
 - `rpcUrl` is now read-only (balances, mint decimals, doctor) and defaults to public mainnet. A saved 2.x default (`https://rpc.solanatracker.io/public...`) migrates automatically; custom URLs are kept.
 - `executionMode` and `jito` are removed and stripped from `config.json` on load. Raptor's `/send-transaction` takes only the signed transaction and resends to block leaders itself.
 - New key: `raptorBaseUrl` (https only).
@@ -248,7 +248,9 @@ Runs checks for config, Keychain access, read-only RPC health, Raptor health plu
 
 ---
 
-# 🫡 Open Source Thanks
+# 🫡 Thanks & Open Source
+
+Special thanks to [SolanaTracker](https://www.solanatracker.io/r/mrmhjjzx) for powering swaps through Raptor and making fast, no-API-key Solana execution possible.
 
 This never would have been possible without Open Source Software and these contributions.
 
