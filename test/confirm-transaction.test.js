@@ -1,175 +1,131 @@
-import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, jest, test } from "@jest/globals";
+import { installFetchMock } from "./helpers/fetch.js";
 
 const {
-  classifySignatureStatus,
+  classifyRaptorStatus,
   extractSignatureFromError,
   isTransientSignatureStatusError,
   confirmTransaction,
   CONFIRM_DELAY_SCHEDULE_MS,
   ON_CHAIN_FAILED_MESSAGE,
+  EXPIRED_MESSAGE,
   CONFIRMATION_TIMEOUT_INFO,
 } = await import("../lib/confirmTransaction.js");
 
 const SIG = "2BfkdW9NWGm9chRf4AdNpq5yBHrgScBLrb9P6ym5scfSA8tcECJgBxzDhS7dEd5McFeTPu1zNyvVjR5L1jaA7ijg";
 const MINT = "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g";
+const noSleep = jest.fn().mockResolvedValue(undefined);
 
+let originalFetch;
+beforeEach(() => {
+  originalFetch = global.fetch;
+  noSleep.mockClear();
+});
 afterEach(() => {
-  jest.useRealTimers();
+  global.fetch = originalFetch;
 });
 
-describe("classifySignatureStatus", () => {
-  test("treats null value as pending", () => {
-    expect(classifySignatureStatus(null)).toBe("pending");
-    expect(classifySignatureStatus(undefined)).toBe("pending");
+describe("classifyRaptorStatus", () => {
+  test("passes through terminal Raptor statuses", () => {
+    expect(classifyRaptorStatus({ status: "confirmed" })).toBe("confirmed");
+    expect(classifyRaptorStatus({ status: "failed" })).toBe("failed");
+    expect(classifyRaptorStatus({ status: "expired" })).toBe("expired");
   });
 
-  test("treats on-chain err as failed", () => {
-    expect(classifySignatureStatus({ err: { InstructionError: [2, { Custom: 1 }] } })).toBe("failed");
-  });
-
-  test("treats processed/confirmed/finalized as confirmed", () => {
-    expect(classifySignatureStatus({ err: null, confirmationStatus: "processed" })).toBe("confirmed");
-    expect(classifySignatureStatus({ err: null, confirmationStatus: "confirmed" })).toBe("confirmed");
-    expect(classifySignatureStatus({ err: null, confirmationStatus: "finalized" })).toBe("confirmed");
-  });
-
-  test("keeps polling when err is null but confirmationStatus is missing", () => {
-    expect(classifySignatureStatus({ err: null })).toBe("pending");
-    expect(classifySignatureStatus({ err: null, slot: 1 })).toBe("pending");
+  test("treats pending, not_found, and junk as pending", () => {
+    expect(classifyRaptorStatus({ status: "pending" })).toBe("pending");
+    expect(classifyRaptorStatus({ status: "not_found" })).toBe("pending");
+    expect(classifyRaptorStatus(null)).toBe("pending");
+    expect(classifyRaptorStatus({})).toBe("pending");
   });
 });
 
 describe("extractSignatureFromError", () => {
-  test("extracts an 87-88 character signature from an SDK error message", () => {
-    expect(extractSignatureFromError(new Error(`Swap ${SIG} failed: Transaction failed after maximum retries`))).toBe(SIG);
+  test("extracts an 87-88 character signature from an error message", () => {
+    expect(extractSignatureFromError(new Error(`Transaction ${SIG} failed`))).toBe(SIG);
   });
 
   test("does not treat a mint address as a signature", () => {
-    expect(extractSignatureFromError(new Error(`Swap failed: bad mint ${MINT}`))).toBeNull();
+    expect(extractSignatureFromError(new Error(`bad mint ${MINT}`))).toBeNull();
   });
 
   test("returns null when no signature is present", () => {
-    expect(extractSignatureFromError(new Error("Failed to send transaction"))).toBeNull();
+    expect(extractSignatureFromError(new Error("boom"))).toBeNull();
   });
 });
 
 describe("isTransientSignatureStatusError", () => {
   test("retries HTTP 503 and timeout messages", () => {
     expect(isTransientSignatureStatusError({ status: 503 })).toBe(true);
-    expect(isTransientSignatureStatusError(new Error("fetch failed"))).toBe(true);
-    expect(isTransientSignatureStatusError({ code: "ETIMEDOUT" })).toBe(true);
+    expect(isTransientSignatureStatusError(new Error("request timed out"))).toBe(true);
   });
 
   test("does not treat a programming error as transient", () => {
-    expect(isTransientSignatureStatusError(new Error("Cannot read properties of undefined"))).toBe(false);
+    expect(isTransientSignatureStatusError(new TypeError("x is not a function"))).toBe(false);
   });
 });
 
 describe("confirmTransaction", () => {
   test("returns confirmed on the first status check", async () => {
-    const getSignatureStatus = jest.fn().mockResolvedValue({
-      value: { err: null, confirmationStatus: "confirmed" },
-    });
-
-    const result = await confirmTransaction({
-      signature: SIG,
-      getSignatureStatus,
-      sleep: async () => {},
-    });
-
-    expect(result).toEqual({ status: "confirmed", err: null });
-    expect(getSignatureStatus).toHaveBeenCalledTimes(1);
-    expect(getSignatureStatus).toHaveBeenCalledWith(SIG);
+    const getTransactionStatus = jest.fn().mockResolvedValue({ status: "confirmed", slot: 7 });
+    const result = await confirmTransaction({ signature: SIG, getTransactionStatus, sleep: noSleep });
+    expect(result).toMatchObject({ status: "confirmed", err: null, slot: 7 });
+    expect(getTransactionStatus).toHaveBeenCalledWith(SIG);
+    expect(noSleep).not.toHaveBeenCalled();
   });
 
-  test("returns failed with the on-chain err payload", async () => {
-    const err = { InstructionError: [2, { Custom: 1 }] };
-    const getSignatureStatus = jest.fn().mockResolvedValue({
-      value: { err, confirmationStatus: "confirmed" },
-    });
-
-    const result = await confirmTransaction({
-      signature: SIG,
-      getSignatureStatus,
-      sleep: async () => {},
-    });
-
-    expect(result.status).toBe("failed");
-    expect(result.err).toEqual(err);
+  test("returns failed with Raptor's error", async () => {
+    const getTransactionStatus = jest.fn()
+      .mockResolvedValueOnce({ status: "pending" })
+      .mockResolvedValueOnce({ status: "failed", error: "InstructionError: slippage" });
+    const result = await confirmTransaction({ signature: SIG, getTransactionStatus, sleep: noSleep });
+    expect(result).toMatchObject({ status: "failed", err: "InstructionError: slippage" });
   });
 
-  test("returns unknown when status never appears within the delay schedule", async () => {
-    jest.useFakeTimers();
-    const getSignatureStatus = jest.fn().mockResolvedValue({ value: null });
+  test("returns expired when the transaction did not land in time", async () => {
+    const getTransactionStatus = jest.fn().mockResolvedValue({ status: "expired" });
+    const result = await confirmTransaction({ signature: SIG, getTransactionStatus, sleep: noSleep });
+    expect(result).toMatchObject({ status: "expired", err: "expired" });
+  });
 
-    const pending = confirmTransaction({
-      signature: SIG,
-      getSignatureStatus,
-    });
-    await jest.runAllTimersAsync();
-    const result = await pending;
-
+  test("keeps polling not_found and returns unknown after the schedule", async () => {
+    const getTransactionStatus = jest.fn().mockResolvedValue({ status: "not_found" });
+    const result = await confirmTransaction({ signature: SIG, getTransactionStatus, sleep: noSleep });
     expect(result).toEqual({ status: "unknown", err: null });
-    expect(getSignatureStatus).toHaveBeenCalledTimes(1 + CONFIRM_DELAY_SCHEDULE_MS.length);
+    expect(getTransactionStatus).toHaveBeenCalledTimes(CONFIRM_DELAY_SCHEDULE_MS.length + 1);
+    expect(noSleep.mock.calls.map(([ms]) => ms)).toEqual([...CONFIRM_DELAY_SCHEDULE_MS]);
   });
 
-  test("retries a transient RPC error then confirms", async () => {
-    jest.useFakeTimers();
-    const getSignatureStatus = jest.fn()
-      .mockRejectedValueOnce({ status: 503, message: "temporarily unavailable" })
-      .mockResolvedValueOnce({ value: { err: null, confirmationStatus: "processed" } });
-
-    const pending = confirmTransaction({
-      signature: SIG,
-      getSignatureStatus,
-    });
-    await jest.runAllTimersAsync();
-    const result = await pending;
-
-    expect(result).toEqual({ status: "confirmed", err: null });
-    expect(getSignatureStatus).toHaveBeenCalledTimes(2);
+  test("treats a thrown status fetch (503) as pending, then confirms", async () => {
+    const getTransactionStatus = jest.fn()
+      .mockRejectedValueOnce(Object.assign(new Error("HTTP 503"), { status: 503 }))
+      .mockResolvedValueOnce({ status: "confirmed" });
+    const result = await confirmTransaction({ signature: SIG, getTransactionStatus, sleep: noSleep });
+    expect(result.status).toBe("confirmed");
+    expect(getTransactionStatus).toHaveBeenCalledTimes(2);
   });
 
-  test("treats a non-transient status fetch error as pending and times out to unknown", async () => {
-    jest.useFakeTimers();
-    const getSignatureStatus = jest.fn().mockRejectedValue(new Error("401 Unauthorized"));
-
-    const pending = confirmTransaction({
-      signature: SIG,
-      getSignatureStatus,
-      delays: [5],
-    });
-    await jest.runAllTimersAsync();
-    const result = await pending;
-
-    expect(result).toEqual({ status: "unknown", err: null });
-    expect(getSignatureStatus).toHaveBeenCalled();
+  test("polls Raptor GET /transaction/{signature} when given baseUrl", async () => {
+    const { calls } = installFetchMock(() => ({ body: { signature: SIG, status: "confirmed", sent_at: 1 } }));
+    const result = await confirmTransaction({ signature: SIG, baseUrl: "https://raptor.test", sleep: noSleep });
+    expect(result.status).toBe("confirmed");
+    expect(calls[0].url.href).toBe(`https://raptor.test/transaction/${SIG}`);
   });
 
-  test("does not confirm a value with err null and no confirmationStatus", async () => {
-    jest.useFakeTimers();
-    const getSignatureStatus = jest.fn().mockResolvedValue({ value: { err: null, slot: 9 } });
-
-    const pending = confirmTransaction({
-      signature: SIG,
-      getSignatureStatus,
-      delays: [5],
-    });
-    await jest.runAllTimersAsync();
-    const result = await pending;
-
-    expect(result.status).toBe("unknown");
+  test("requires a fetcher or baseUrl", async () => {
+    await expect(confirmTransaction({ signature: SIG })).rejects.toThrow(/baseUrl/);
   });
 });
 
 describe("copy constants", () => {
-  test("failed and timeout copy are short UI sentences without JSON", () => {
+  test("failed, expired, and timeout copy are short UI sentences without JSON", () => {
     expect(ON_CHAIN_FAILED_MESSAGE).toBe("Transaction failed on-chain. Check the explorer.");
     expect(CONFIRMATION_TIMEOUT_INFO).toBe(
       "Confirmation timed out after 50s. Check the explorer — the swap may still have landed."
     );
-    expect(ON_CHAIN_FAILED_MESSAGE).not.toMatch(/\{/);
-    expect(CONFIRMATION_TIMEOUT_INFO).not.toMatch(/\{/);
+    for (const copy of [ON_CHAIN_FAILED_MESSAGE, EXPIRED_MESSAGE, CONFIRMATION_TIMEOUT_INFO]) {
+      expect(copy).not.toMatch(/\{/);
+    }
   });
 
   test("delay schedule sums to 50 seconds", () => {

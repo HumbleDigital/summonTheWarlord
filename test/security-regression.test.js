@@ -4,7 +4,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { DEFAULT_CONFIG, normalizeConfig } from "../lib/config.js";
-import { buildPerformSwapOptions } from "../lib/executionMode.js";
 import { validatePrivateKeyInput } from "../lib/privateKey.js";
 
 const packageJsonPath = path.join(
@@ -31,15 +30,6 @@ describe("security regression", () => {
     expect(config.swapAPIKey).toBeUndefined();
     expect(Object.hasOwn(config, "walletSecretKey")).toBe(false);
     expect(Object.hasOwn(config, "swapAPIKey")).toBe(false);
-  });
-
-  test("buildPerformSwapOptions basic vs fast differ on skipPreflight", () => {
-    const basic = buildPerformSwapOptions({ executionMode: "basic" });
-    const fast = buildPerformSwapOptions({ executionMode: "fast" });
-
-    expect(basic.sendOptions.skipPreflight).toBe(false);
-    expect(fast.sendOptions.skipPreflight).toBe(true);
-    expect(basic.sendOptions.skipPreflight).not.toBe(fast.sendOptions.skipPreflight);
   });
 
   test("validatePrivateKeyInput rejects empty", async () => {
