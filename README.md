@@ -45,9 +45,10 @@ During `summon setup`, you'll be asked for:
 
 ---
 
-## Community
+## Community & Support
 
 - **VAULT77 Community:** https://x.com/i/communities/1962257350309650488
+- **Support Email:** humbledigital+summonthewarlord@mail.grokbot.com
 
 ---
 
@@ -167,6 +168,7 @@ See **AGENTS.md** for building conventions, coding rules, and automation guidanc
 
 # 🛡 Support
 
+- **Support Email:** humbledigital+summonthewarlord@mail.grokbot.com
 - **VAULT77 Community:** https://x.com/i/communities/1962257350309650488
 
 ---

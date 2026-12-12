@@ -109,7 +109,7 @@ FAILED.
 ## Reporting a Vulnerability
 
 Report suspected vulnerabilities privately through GitHub Security Advisories for
-this repository, or email the maintainer address listed in `package.json`.
+this repository, or email `humbledigital+summonthewarlord@mail.grokbot.com`.
 
 Do not open a public issue for vulnerabilities that could expose private keys,
 API keys, wallet balances, trade execution behavior, or npm release integrity.
