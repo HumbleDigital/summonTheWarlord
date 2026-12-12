@@ -153,8 +153,6 @@ npm install -g @vault77/summon@latest
 
 ### Notes for 2.3.x
 
-- New config key: `executionMode` (`basic` | `fast`, default **`fast`** — same latency profile as earlier releases).
-- Switch preflight on: `summon config set executionMode basic`
 - Legacy `walletSecretKey` / `swapAPIKey` fields in `config.json` are stripped on load.
 - Private key paste requires an interactive terminal.
 
