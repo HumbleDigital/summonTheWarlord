@@ -87,8 +87,7 @@ FAILED.
   primary holdings wallet.
 - Keep Keychain unlocked only as needed; understand that same-user malware can
   target Keychain and process memory.
-- Avoid enabling `DEBUG_MODE` when sharing terminal output or CI logs that may
-  include full RPC URLs with API keys.
+- Do not share terminal output or CI logs that contain full RPC URLs with API keys.
 - Verify token mints and amounts before every live swap.
 - Rotate RPC credentials if a URL may have leaked.
 - Run `summon keychain store` only in an interactive terminal; the CLI validates
@@ -97,8 +96,9 @@ FAILED.
 
 ## Legacy Config
 
-- `walletSecretKey` and `swapAPIKey` are deprecated keys. `executionMode` and
-  `jito` (2.x send options) are deprecated as of 3.0.0.
+- `walletSecretKey` and `swapAPIKey` are deprecated keys. `executionMode`,
+  `jito` (2.x send options), and `DEBUG_MODE` are deprecated as of 3.0.0.
+  `DEBUG_MODE` no longer changes logging. Set `WARLORD_LOG_LEVEL` instead.
 - On load and normalize, these keys are **stripped** from the in-memory config
   and rewritten config so secrets are not reintroduced into
   `config.json`.

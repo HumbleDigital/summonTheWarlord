@@ -81,7 +81,7 @@ test("normalizeConfigValue leaves unknown keys alone", () => {
 });
 
 test("normalizeConfigValue rejects invalid booleans and strings", () => {
-  expect(() => normalizeConfigValue("DEBUG_MODE", "maybe", { strict: true })).toThrow();
+  expect(() => normalizeConfigValue("notificationsEnabled", "maybe", { strict: true })).toThrow();
   expect(() => normalizeConfigValue("rpcUrl", 123, { strict: true })).toThrow();
 });
 
@@ -121,7 +121,7 @@ test("normalizeConfig removes deprecated keys and records warnings", () => {
   expect(config.txVersion).toBe("LEGACY");
   expect(config.showQuoteDetails).toBe(true);
   expect(config.notificationsEnabled).toBe(false);
-  expect(config.DEBUG_MODE).toBe(false);
+  expect(Object.hasOwn(config, "DEBUG_MODE")).toBe(false);
   expect(Object.hasOwn(config, "jito")).toBe(false);
   expect(Object.hasOwn(config, "executionMode")).toBe(false);
   expect(changed).toBe(true);
@@ -150,6 +150,7 @@ test("loadConfig migrates a 2.x config on disk", async () => {
     jito: { enabled: true, tip: 0.0002 },
     walletSecretKey: "legacy-on-disk-secret",
     swapAPIKey: "legacy-api-key",
+    DEBUG_MODE: true,
   });
 
   const cfg = await loadConfig();
@@ -159,7 +160,7 @@ test("loadConfig migrates a 2.x config on disk", async () => {
     expect(view.rpcUrl).toBe("https://api.mainnet-beta.solana.com");
     expect(view.raptorBaseUrl).toBe("https://raptor.solanatracker.io");
     expect(view.slippage).toBe(7);
-    for (const key of ["walletSecretKey", "swapAPIKey", "executionMode", "jito"]) {
+    for (const key of ["walletSecretKey", "swapAPIKey", "executionMode", "jito", "DEBUG_MODE"]) {
       expect(Object.hasOwn(view, key)).toBe(false);
     }
   }
@@ -228,7 +229,6 @@ test("saveConfig writes normalized config and warns", async () => {
     priorityFeeLevel: "medium",
     txVersion: "V0",
     showQuoteDetails: true,
-    DEBUG_MODE: false,
     notificationsEnabled: true,
   });
   const stored = await fs.readJson(configPath);

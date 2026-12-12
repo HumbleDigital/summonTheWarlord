@@ -40,7 +40,6 @@ During `summon setup`, you'll be asked for:
 - `priorityFeeLevel` (`min|low|medium|high|veryHigh`)
 - `txVersion` (`V0`, `V1`, or `LEGACY`)
 - `showQuoteDetails` (`true`/`false`)
-- `DEBUG_MODE` (`true`/`false`)
 - `notificationsEnabled` (`true`/`false`)
 - Whether to store/replace your private key now (`y/N`) and, if yes, paste the key
 
@@ -150,6 +149,7 @@ npm install -g @vault77/summon@latest
 - `executionMode` and `jito` are removed and stripped from `config.json` on load. Raptor's `/send-transaction` takes only the signed transaction and resends to block leaders itself.
 - New key: `raptorBaseUrl` (https only).
 - The 0.4% platform fee is now taken from the SOL side of each swap: from the SOL you spend on buys, from the SOL you receive on sells. 2.x added it on top of buys.
+- `DEBUG_MODE` is removed and stripped from `config.json` on load. Set `WARLORD_LOG_LEVEL` for verbose logs.
 
 ### Notes for 2.3.x
 
@@ -199,7 +199,6 @@ Key options:
 - `priorityFeeLevel` (`min|low|medium|high|veryHigh`) — required when `priorityFee="auto"`
 - `txVersion` (`V0`, `V1`, or `LEGACY`)
 - `showQuoteDetails` (`true`/`false`)
-- `DEBUG_MODE` (`true`/`false`)
 - `notificationsEnabled` (`true`/`false`)
 
 After send, the CLI polls Raptor for the transaction status for up to 50s. Timeout is **UNKNOWN** with a SolanaTracker explorer link, not FAILED.

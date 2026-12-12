@@ -22,8 +22,8 @@
 - Never commit wallet secrets or API keys. Use the `summon keychain` commands to inspect or update stored keys.
 - Default config (`lib/config.js`) seeds public mainnet RPC and migrates the saved 2.x SolanaTracker public RPC default; custom `rpcUrl` values stay untouched.
 - `priorityFee` may be `"auto"` or numeric. Percent-based amounts are strings ending with `%`, while `"auto"` consumes the full balance for sells.
-- `executionMode` and `jito` were removed in 3.0.0 and are stripped on load (`DEPRECATED_KEYS`).
-- Debug behavior is keyed only on `DEBUG_MODE` (not `NODE_ENV`).
+- `executionMode`, `jito`, and `DEBUG_MODE` were removed in 3.0.0 and are stripped on load (`DEPRECATED_KEYS`).
+- Verbose logs follow `WARLORD_LOG_LEVEL`. When that variable is unset and `NODE_ENV` is `development`, the level is debug.
 - Trade amounts become integer base units before quoting (`lib/amounts.js`, BigInt): SOL × 1e9 for buys, token × 10^decimals for sells, percents and sell `"auto"` from the RPC balance.
 - `walletSecretKey` must not reappear in config: load/normalize strips deprecated secret keys; do not reintroduce disk storage of private keys.
 - Private key paste requires an interactive TTY (`lib/secretInput.js`); non-TTY pipe/paste is refused.

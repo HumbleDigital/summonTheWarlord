@@ -94,7 +94,6 @@ test("saveConfig persists updates with secure permissions", async () => {
     priorityFeeLevel: "medium",
     txVersion: "LEGACY",
     showQuoteDetails: true,
-    DEBUG_MODE: true,
     notificationsEnabled: false,
   };
 

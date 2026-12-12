@@ -22,7 +22,6 @@ export const BASE_CFG = Object.freeze({
   priorityFee: "auto",
   priorityFeeLevel: "medium",
   txVersion: "V0",
-  DEBUG_MODE: false,
   notificationsEnabled: false,
 });
 

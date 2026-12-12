@@ -45,7 +45,6 @@ const CONFIG_HELP = [
   },
   { key: "txVersion", type: TX_VERSIONS.join(" | "), note: "Transaction version" },
   { key: "showQuoteDetails", type: "true | false", note: "Print quote details after swaps" },
-  { key: "DEBUG_MODE", type: "true | false", note: "Enable verbose logs" },
   { key: "notificationsEnabled", type: "true | false", note: "Enable macOS notifications" },
 ];
 const WIZARD_FIELD_GUIDANCE = {
@@ -85,11 +84,6 @@ const WIZARD_FIELD_GUIDANCE = {
     helper: "Print full quote payload after swaps. Enable only when debugging swap math.",
     recommended: DEFAULT_CONFIG.showQuoteDetails,
     defaultValue: DEFAULT_CONFIG.showQuoteDetails,
-  },
-  DEBUG_MODE: {
-    helper: "Verbose network logging. Useful for diagnostics, noisy for regular trading.",
-    recommended: DEFAULT_CONFIG.DEBUG_MODE,
-    defaultValue: DEFAULT_CONFIG.DEBUG_MODE,
   },
   notificationsEnabled: {
     helper: "macOS desktop notifications for trade and setup events.",
@@ -247,7 +241,6 @@ function renderConfigSummary(cfg, configPath, title = "CONFIG") {
     ["Priority level", cfg.priorityFeeLevel],
     ["Tx version", cfg.txVersion],
     ["Show quote", cfg.showQuoteDetails],
-    ["Debug mode", cfg.DEBUG_MODE],
     ["Notifications", cfg.notificationsEnabled],
   ];
   console.log(formatBox({ title, rows }));
@@ -328,14 +321,6 @@ async function runConfigWizard({ cfg, rl }) {
     current: nextCfg.showQuoteDetails ? "true" : "false",
   });
   nextCfg.showQuoteDetails = showQuoteDetails === "true";
-
-  clearScreen();
-  renderWizardHeader();
-  renderWizardFieldGuidance("DEBUG_MODE");
-  const debugMode = await promptSelect(rl, "Enable debug mode", ["true", "false"], {
-    current: nextCfg.DEBUG_MODE ? "true" : "false",
-  });
-  nextCfg.DEBUG_MODE = debugMode === "true";
 
   clearScreen();
   renderWizardHeader();
