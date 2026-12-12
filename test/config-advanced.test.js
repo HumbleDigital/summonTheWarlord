@@ -65,7 +65,9 @@ test("normalizeConfigValue falls back to defaults when not strict", () => {
 
 test("normalizeConfigValue handles case-insensitive enums", () => {
   expect(normalizeConfigValue("priorityFeeLevel", "MeDiUm", { strict: true })).toBe("medium");
-  expect(normalizeConfigValue("txVersion", "LeGaCy", { strict: true })).toBe("legacy");
+  expect(normalizeConfigValue("txVersion", "LeGaCy", { strict: true })).toBe("LEGACY");
+  expect(normalizeConfigValue("txVersion", "v0", { strict: true })).toBe("V0");
+  expect(normalizeConfigValue("txVersion", "v1", { strict: true })).toBe("V1");
 });
 
 test("normalizeConfigValue rejects invalid enums", () => {
@@ -116,7 +118,7 @@ test("normalizeConfig removes deprecated keys and records warnings", () => {
   expect(config.slippage).toBe(DEFAULT_CONFIG.slippage);
   expect(config.priorityFee).toBe(DEFAULT_CONFIG.priorityFee);
   expect(config.priorityFeeLevel).toBe("high");
-  expect(config.txVersion).toBe("legacy");
+  expect(config.txVersion).toBe("LEGACY");
   expect(config.showQuoteDetails).toBe(true);
   expect(config.notificationsEnabled).toBe(false);
   expect(config.DEBUG_MODE).toBe(false);
@@ -224,7 +226,7 @@ test("saveConfig writes normalized config and warns", async () => {
     slippage: -10,
     priorityFee: "auto",
     priorityFeeLevel: "medium",
-    txVersion: "v0",
+    txVersion: "V0",
     showQuoteDetails: true,
     DEBUG_MODE: false,
     notificationsEnabled: true,

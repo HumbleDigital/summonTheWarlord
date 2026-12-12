@@ -77,7 +77,7 @@ const WIZARD_FIELD_GUIDANCE = {
     defaultValue: DEFAULT_CONFIG.priorityFeeLevel,
   },
   txVersion: {
-    helper: "v0 supports address lookup tables. legacy is only for compatibility edge cases.",
+    helper: "V0 supports address lookup tables and JIT routing (recommended). V1 and LEGACY disable JIT routing.",
     recommended: DEFAULT_CONFIG.txVersion,
     defaultValue: DEFAULT_CONFIG.txVersion,
   },

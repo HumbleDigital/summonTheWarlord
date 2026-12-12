@@ -66,7 +66,7 @@ test("loadConfig merges missing defaults", async () => {
   expect(cfg.rpcUrl).toBe("https://example");
   expect(cfg.slippage).toBe(5);
   expect(cfg.priorityFeeLevel).toBe("medium");
-  expect(cfg.txVersion).toBe("v0");
+  expect(cfg.txVersion).toBe("V0");
 });
 
 test("loadConfig recovers from invalid JSON", async () => {
@@ -92,7 +92,7 @@ test("saveConfig persists updates with secure permissions", async () => {
     slippage: 2,
     priorityFee: 0.001,
     priorityFeeLevel: "medium",
-    txVersion: "legacy",
+    txVersion: "LEGACY",
     showQuoteDetails: true,
     DEBUG_MODE: true,
     notificationsEnabled: false,

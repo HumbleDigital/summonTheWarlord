@@ -67,14 +67,13 @@ describe("getQuote", () => {
       outputMint: MINT,
       amount: "100000",
       slippageBps: "dynamic",
-      txVersion: "V0",
       feeAccount: AFFILIATE_FEE_ACCOUNT,
       feeBps: "40",
       feeFromInput: "true",
     });
   });
 
-  test("legacy txVersion disables JIT routing and sell fees come from output", async () => {
+  test("LEGACY and V1 txVersion disable JIT routing on /quote and sell fees come from output", async () => {
     const { calls } = installFetchMock(() => ({ body: { amountOut: "1" } }));
     await getQuote({
       baseUrl: BASE,
@@ -82,16 +81,28 @@ describe("getQuote", () => {
       outputMint: SOL,
       amount: "5",
       slippage: 2,
-      txVersion: "legacy",
+      txVersion: "LEGACY",
       userPublicKey: WALLET,
       feeFromInput: false,
     });
     const params = calls[0].url.searchParams;
-    expect(params.get("txVersion")).toBe("LEGACY");
+    expect(params.has("txVersion")).toBe(false);
     expect(params.get("jitRouting")).toBe("false");
     expect(params.get("slippageBps")).toBe("200");
     expect(params.get("feeFromInput")).toBe("false");
     expect(params.get("userPublicKey")).toBe(WALLET);
+
+    await getQuote({
+      baseUrl: BASE,
+      inputMint: SOL,
+      outputMint: MINT,
+      amount: "100",
+      slippage: 1,
+      txVersion: "V1",
+      feeFromInput: true,
+    });
+    expect(calls[1].url.searchParams.get("jitRouting")).toBe("false");
+    expect(calls[1].url.searchParams.has("txVersion")).toBe(false);
   });
 
   test("plain-text 422 errors surface cleanly", async () => {
@@ -133,7 +144,12 @@ describe("buildSwap and quoteAndBuildSwap", () => {
     });
     expect(swap.swapTransaction).toBe("AQID");
     expect(calls[0].init.method).toBe("POST");
-    expect(calls[0].body).toEqual({ userPublicKey: WALLET, quoteResponse: quote, priorityFee: "1000000" });
+    expect(calls[0].body).toEqual({
+      userPublicKey: WALLET,
+      quoteResponse: quote,
+      priorityFee: "1000000",
+      txVersion: "V0",
+    });
   });
 
   test("rejects a /swap response without swapTransaction", async () => {

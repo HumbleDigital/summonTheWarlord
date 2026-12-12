@@ -27,7 +27,7 @@ describe("buyToken", () => {
         outputMint: MINT,
         amount: "100000000",
         slippage: 3,
-        txVersion: "v0",
+        txVersion: "V0",
         feeFromInput: true,
       },
     });
@@ -100,7 +100,7 @@ describe("sellToken", () => {
       outputMint: SOL,
       amount: "50000000",
       slippage: 1,
-      txVersion: "v0",
+      txVersion: "V0",
       feeFromInput: false,
     });
     expect(result.solReceivedDecimal).toBe(2.25);

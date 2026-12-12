@@ -38,7 +38,7 @@ During `summon setup`, you'll be asked for:
 - `slippage` (`number` or `"auto"`)
 - `priorityFee` (`number` or `"auto"`)
 - `priorityFeeLevel` (`min|low|medium|high|veryHigh`)
-- `txVersion` (`v0` or `legacy`)
+- `txVersion` (`V0`, `V1`, or `LEGACY`)
 - `showQuoteDetails` (`true`/`false`)
 - `DEBUG_MODE` (`true`/`false`)
 - `notificationsEnabled` (`true`/`false`)
@@ -199,7 +199,7 @@ Key options:
 - `slippage` (number or `"auto"`)
 - `priorityFee` (number or `"auto"`)
 - `priorityFeeLevel` (`min|low|medium|high|veryHigh`) — required when `priorityFee="auto"`
-- `txVersion` (`v0` or `legacy`)
+- `txVersion` (`V0`, `V1`, or `LEGACY`)
 - `showQuoteDetails` (`true`/`false`)
 - `DEBUG_MODE` (`true`/`false`)
 - `notificationsEnabled` (`true`/`false`)

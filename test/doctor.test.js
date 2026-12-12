@@ -6,7 +6,7 @@ const BASE_CFG = {
   slippage: 1,
   priorityFee: "auto",
   priorityFeeLevel: "medium",
-  txVersion: "v0",
+  txVersion: "V0",
   notificationsEnabled: false,
 };
 
