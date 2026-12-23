@@ -1,6 +1,6 @@
 {
   "name": "@humbledigital/summon",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "description": "Open-source, macOS-native Solana swap CLI by Humble Digital. Direct SolanaTracker Raptor execution (no API key, 0.4% SOL-side fee), local @solana/kit signing with macOS Keychain storage, no accounts or tracking.",
   "keywords": [
     "solana",
