@@ -65,7 +65,7 @@ After a swap is sent, the CLI polls Raptor for the transaction status for up to 
 - `summon buy [TOKEN_MINT] [amount]` buys with a fixed SOL amount or a percentage such as `25%`. `auto` is not supported for buys.
 - `summon sell [TOKEN_MINT] [amount]` sells a fixed amount, a percentage such as `50%`, or `auto`.
 - `summon wallet` (alias `summon w`) opens your wallet page in the browser.
-- `summon doctor` (add `-v` for verbose output) checks config, Keychain access, read-only RPC health, Raptor health with a live quote (no wallet needed), and macOS notifications when enabled.
+- `summon doctor` (add `-v` for verbose output) checks config, Keychain access, read-only RPC health, Raptor health with a live quote (the quote check needs no wallet, though the Keychain check reports a failure until you store a key), and macOS notifications when enabled.
 - `summon config view` shows the current config, with RPC URL credentials redacted in the display.
 - `summon config edit` opens the config in your `$EDITOR`.
 - `summon config set <key> <value>` sets one config value.
@@ -124,6 +124,16 @@ Override the config location, for CI or tests, with `SUMMON_CONFIG_HOME=/custom/
 ```bash
 npm install -g @humbledigital/summon@latest
 ```
+
+### Migrating from `@vault77/summon`
+
+Uninstall the old package first so the global `summon` binary does not collide (`EEXIST`), then install `@humbledigital/summon`:
+
+```bash
+npm uninstall -g @vault77/summon && npm install -g @humbledigital/summon
+```
+
+Your existing `~/Library/Application Support/summonTheWarlord/config.json` and macOS Keychain entry are preserved automatically. You do not need to re-run `summon setup`.
 
 Notes for 3.0.0:
 
