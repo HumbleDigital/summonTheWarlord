@@ -52,7 +52,7 @@
 - If swaps suddenly fail, test Raptor directly with `curl` (`/health`, `/quote`) and run `summon doctor -v`.
 - Public mainnet RPC rate-limits; operators with heavy use should set their own `rpcUrl`.
 - Confirm macOS notification permissions during setup (`summon setup`) so users see trade confirmations.
-- Global `npm link` points at a directory, not a branch name—verify `readlink "$(npm root -g)/@vault77/summon"` after worktree changes.
+- Global `npm link` points at a directory, not a branch name—verify `readlink "$(npm root -g)/@humbledigital/summon"` after worktree changes.
 
 ## Codex Instruction Notes
 - This file is repository-level guidance. Add `AGENTS.override.md` in a subdirectory when a team needs specialized rules.

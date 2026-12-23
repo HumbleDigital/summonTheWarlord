@@ -21,7 +21,7 @@ Swaps are quoted, built, and sent through [SolanaTracker Raptor](https://www.sol
 Install from npm:
 
 ```bash
-npm install -g @vault77/summon
+npm install -g @humbledigital/summon
 ```
 
 Read the built-in walkthrough, then run setup:
@@ -122,7 +122,7 @@ Override the config location, for CI or tests, with `SUMMON_CONFIG_HOME=/custom/
 ## Upgrading
 
 ```bash
-npm install -g @vault77/summon@latest
+npm install -g @humbledigital/summon@latest
 ```
 
 Notes for 3.0.0:

@@ -2,11 +2,11 @@
 
 ## Supported Versions
 
-Security fixes are released from the latest published version of `@vault77/summon`.
+Security fixes are released from the latest published version of `@humbledigital/summon`.
 Users should upgrade with:
 
 ```bash
-npm install -g @vault77/summon@latest
+npm install -g @humbledigital/summon@latest
 ```
 
 ## Threat Model
