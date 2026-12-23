@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test-and-lint:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     strategy:
       matrix:
         node-version: [24]
