@@ -24,3 +24,7 @@ updates:
       - dependency-name: "@eslint/js"
         versions:
           - ">=10.0.0"
+      # Avoid jest 30.5.x pulling @parcel/watcher native install script.
+      - dependency-name: "jest"
+        versions:
+          - ">=30.5.0 <31.0.0"

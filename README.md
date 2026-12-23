@@ -1,123 +1,155 @@
 # summonTheWarlord
 
-![Release](https://img.shields.io/npm/v/@vault77/summon?label=release)
-![Node](https://img.shields.io/badge/node-%3E%3D24.24.0-brightgreen)
-![Platform](https://img.shields.io/badge/platform-macOS-blue)
+A macOS-native Solana swap CLI. Quote, sign, and send a swap from your terminal, with your private key kept in the macOS Keychain and signing done locally.
 
-An open-source, macOS-native Solana swap CLI (`summon`) by Humble Digital, built to be faster and cheaper than web trading platforms. Swaps are quoted, built, and submitted directly through [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx) with no API key required, and carry a 0.4% platform fee on the SOL side with no browser overhead.
+Swaps are quoted, built, and sent through [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx), which needs no API key. A 0.4% platform fee is taken from the SOL side of each swap. The source is open under the MIT license, so read it, or have your AI agent read it, before you put a key near it.
 
-Your keys stay under your control. Private keys live inside macOS Keychain encryption, load into process memory only for local `@solana/kit` signing, and have raw bytes wiped after import. No accounts, no logins, and no web tracking, with your choice of public mainnet RPC or a custom `rpcUrl`. The full source is open: go ahead, have your AI agent scan it. Includes an interactive setup wizard, `summon doctor` diagnostics, and optional macOS notifications.
+- No accounts, no logins, and no web tracking.
+- Your key is stored in the macOS Keychain, and signing happens locally through @solana/kit. Only the signed transaction leaves your machine.
+- Reads use public Solana mainnet RPC by default, or your own `rpcUrl`.
+- An interactive setup wizard, `summon doctor` diagnostics, and optional macOS notifications.
 
----
-
-> **Risk notice:** `summon` executes live, irreversible on-chain Solana swaps. Always verify token mint addresses, amounts, and configuration settings before running a trade.
+> **Risk notice:** `summon` executes live, irreversible on-chain Solana swaps. Verify token mint addresses, amounts, and configuration settings before every trade. Use a dedicated trading wallet with a limited balance.
 
 ## Requirements
 
-- Node.js >= 24.24.0 (Node 24 LTS with the December 2026 security releases)
-- macOS (required for native Keychain security and system notifications; other operating systems are not supported)
+- macOS. The CLI relies on the native Keychain and system notifications, and other operating systems are not supported.
+- Node.js 24.24.0 or newer (Node 24 LTS with the December 2026 security releases).
 
----
+## Quickstart
 
-## Before `summon setup`
-
-First-time operator? Run `summon man` first for the built-in walkthrough.
-
-Have these inputs ready:
-
-- Nothing else to sign up for: swaps go through [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx) (free, no API key) and read-only lookups use public Solana mainnet RPC by default. Bring your own `rpcUrl` only if you want to.
-- Wallet private key in an accepted format:
-  - Base58 **64-byte** secret key, or Base58 **32-byte** seed
-  - JSON byte array of **64** or **32** numbers (example: `[12,34,...]`)
-  - Paste only in an **interactive terminal** (piping secrets is refused)
-
-During `summon setup`, you'll be asked for:
-
-- `rpcUrl` (read-only RPC for balances and doctor; default `https://api.mainnet-beta.solana.com`)
-- `raptorBaseUrl` (default `https://raptor.solanatracker.io`)
-- `slippage` (`number` or `"auto"`)
-- `priorityFee` (`number` or `"auto"`)
-- `priorityFeeLevel` (`min|low|medium|high|veryHigh`)
-- `txVersion` (`V0`, `V1`, or `LEGACY`)
-- `showQuoteDetails` (`true`/`false`)
-- `notificationsEnabled` (`true`/`false`)
-- Whether to store/replace your private key now (`y/N`) and, if yes, paste the key
-
----
-
-## Community & Support
-
-- **VAULT77 Community:** https://x.com/i/communities/1962257350309650488
-- **Support Email:** humbledigital+summonthewarlord@mail.grokbot.com
-
----
-
-# ⚡️ Step‑by‑Step Quickstart Guide
-
-### 1. Install from npm
+Install from npm:
 
 ```bash
-npm install -g @vault77/summon
+npm install -g @humbledigital/summon
 ```
 
-### 2. First Run — Initialize Wallet + Permissions
+Read the built-in walkthrough, then run setup:
 
 ```bash
+summon man
 summon setup
 ```
 
-If this is your first time, run `summon man` before setup for the full command walkthrough.
+Setup creates or updates your config, stores your private key in the macOS Keychain, and optionally asks for macOS notification permission. Nothing else needs a sign-up. Bring your own `rpcUrl` only if you want one.
 
-This:
+Have a wallet private key ready in one of these formats:
 
-- Creates/updates your config (RPC URL, Raptor URL, slippage, priority fees, etc.)
-- Stores your private key in the macOS Keychain (loaded into process memory for local signing while the CLI runs)
-- Prompts macOS notification permissions (optional)
+- Base58 64-byte secret key, or Base58 32-byte seed
+- JSON byte array of 64 or 32 numbers
 
----
+Paste it only in an interactive terminal. Piped secrets are refused.
 
-# ⚔️ Trading Examples
+Setup asks for: `rpcUrl`, `raptorBaseUrl`, `slippage`, `priorityFee`, `priorityFeeLevel`, `txVersion`, `showQuoteDetails`, `notificationsEnabled`, and whether to store or replace your private key now.
 
-### Buy with 0.1 SOL
+## Trade
+
+Buy with 0.1 SOL:
 
 ```bash
 summon buy <TOKEN_MINT> 0.1
 ```
 
-### Sell 50% of holdings
+Sell 50% of your holdings:
 
 ```bash
 summon sell <TOKEN_MINT> 50%
 ```
 
----
+After a swap is sent, the CLI polls Raptor for the transaction status for up to 50 seconds. A timeout is reported as UNKNOWN with a SolanaTracker explorer link. It is not reported as failed.
 
-# 📘 Command Reference
+## Commands
 
-For the full first-time walkthrough:
+- `summon setup` runs interactive setup for config plus Keychain and private key prompts.
+- `summon man` shows the built-in manual.
+- `summon buy [TOKEN_MINT] [amount]` buys with a fixed SOL amount or a percentage such as `25%`. `auto` is not supported for buys.
+- `summon sell [TOKEN_MINT] [amount]` sells a fixed amount, a percentage such as `50%`, or `auto`.
+- `summon wallet` (alias `summon w`) opens your wallet page in the browser.
+- `summon doctor` (add `-v` for verbose output) checks config, Keychain access, read-only RPC health, Raptor health with a live quote (the quote check needs no wallet, though the Keychain check reports a failure until you store a key), and macOS notifications when enabled.
+- `summon config view` shows the current config, with RPC URL credentials redacted in the display.
+- `summon config edit` opens the config in your `$EDITOR`.
+- `summon config set <key> <value>` sets one config value.
+- `summon config wizard` is an interactive, validated config editor.
+- `summon config list` lists config keys and their expected types.
+- `summon keychain store` stores your private key in the macOS Keychain. It needs an interactive terminal and validates the key before writing.
+- `summon keychain unlock` verifies Keychain retrieval without printing the key.
+- `summon keychain delete` deletes the stored private key.
+
+## Fees
+
+The 0.4% platform fee comes out of the SOL side of each swap. On a buy, it comes from the SOL you spend. On a sell, it comes from the SOL you receive. Version 2.x added the fee on top of buys, and 3.0.0 moved it to the SOL side.
+
+A percentage buy leaves enough SOL for the signature fee, the wallet's rent-exempt minimum, and rent for a new token account. The completion notice shows the SOL that was quoted.
+
+## Security
+
+Full threat model, operator recommendations, and release details are in [SECURITY.md](./SECURITY.md).
+
+What the design guarantees:
+
+- Private keys rest in the macOS Keychain through `keytar`. They are not stored in `config.json` or any project file.
+- On a trade, the key is read from the Keychain into the Node process, imported into a non-extractable WebCrypto Ed25519 key through @solana/kit, and the parsed secret bytes are zeroed right after import.
+- Signing happens locally. The private key is never sent to the swap API. Only the public key and the signed transaction are.
+- The CLI decodes the unsigned transaction Raptor returns and refuses to sign unless your wallet is a required signer.
+- Private key paste requires an interactive terminal, so secrets are not echoed into logs.
+
+What it does not claim:
+
+- Keys exist in process memory while a swap session runs. The tool is not hardware-enclave-only.
+- Anything that can run as your macOS user, or reach your unlocked Keychain and process memory, can potentially read the key. Use a dedicated trading wallet.
+- You trust Raptor to return a transaction that matches the mint, amounts, and program paths you asked for. The CLI does not re-check every instruction against a local policy engine, and it does not run a client-side preflight simulation.
+- A custom `rpcUrl` may embed an API key, and it is sent to the RPC host on every read request. Keep config files and debug output that contain it out of public places.
+
+Releases are published to npm from GitHub Actions with npm provenance, installed from `package-lock.json` with `npm ci`, and tested before publishing. Report a vulnerability privately through GitHub Security Advisories on this repository, or by email to humbledigital+github@mail.grokbot.com. Please do not open a public issue for anything that could expose keys, balances, or trade execution.
+
+## Configuration
+
+The config lives at `~/Library/Application Support/summonTheWarlord/config.json`. Manage it with the `summon config` commands above. `summon config wizard` gives validated prompts and selectors.
+
+Key options:
+
+- `rpcUrl`: read-only Solana RPC for balances, mint decimals, and `summon doctor`. Default `https://api.mainnet-beta.solana.com`. Swaps never go through it.
+- `raptorBaseUrl`: the SolanaTracker Raptor swap API. Default `https://raptor.solanatracker.io`, https only.
+- `slippage`: a number or `"auto"`.
+- `priorityFee`: a number or `"auto"`.
+- `priorityFeeLevel`: `min`, `low`, `medium`, `high`, or `veryHigh`. Required when `priorityFee` is `"auto"`.
+- `txVersion`: `V0`, `V1`, or `LEGACY`.
+- `showQuoteDetails`: `true` or `false`.
+- `notificationsEnabled`: `true` or `false`. Set it to `false` for fewer popups.
+
+Override the config location, for CI or tests, with `SUMMON_CONFIG_HOME=/custom/config/dir` or `SUMMON_CONFIG_PATH=/custom/path/config.json`. Set `WARLORD_LOG_LEVEL` for verbose logs.
+
+## Upgrading
 
 ```bash
-summon man
+npm install -g @humbledigital/summon@latest
 ```
 
-- `summon setup` — interactive setup for config plus Keychain/private key prompts
-- `summon config view` — show current config (RPC URL credentials redacted in display)
-- `summon config edit` — edit config in your `$EDITOR`
-- `summon config set <key> <value>` — set one config value
-- `summon config wizard` — interactive, validated config editor
-- `summon config list` — list config keys and expected types
-- `summon keychain store` — store private key in macOS Keychain (interactive TTY; key is validated before write)
-- `summon keychain unlock` — verify Keychain retrieval **without printing** the key
-- `summon keychain delete` — delete stored private key
-- `summon buy [TOKEN_MINT] [amount]` — buy with a fixed SOL amount or percentage (like `25%`); `auto` is not supported for buys
-- `summon sell [TOKEN_MINT] [amount]` — sell fixed amount, percent (like `50%`), or `auto`
-- `summon wallet` (`summon w`) — open your wallet page in browser
-- `summon doctor` (`summon doctor -v`) — run config/Keychain/RPC/swap/notification diagnostics with optional verbose details
-- `summon man` — display the built-in manual
+### Migrating from `@vault77/summon`
 
----
+Uninstall the old package first so the global `summon` binary does not collide (`EEXIST`), then install `@humbledigital/summon`:
 
-# 🧰 Local Development (optional)
+```bash
+npm uninstall -g @vault77/summon && npm install -g @humbledigital/summon
+```
+
+Your existing `~/Library/Application Support/summonTheWarlord/config.json` and macOS Keychain entry are preserved automatically. You do not need to re-run `summon setup`.
+
+Notes for 3.0.0:
+
+- Requires Node.js 24.24.0 or newer.
+- Swaps are quoted, built, and sent by SolanaTracker Raptor and signed locally with @solana/kit. `solana-swap` and `@solana/web3.js` are gone.
+- `rpcUrl` is read-only and defaults to public mainnet. A saved 2.x default migrates automatically, and custom URLs are kept.
+- `executionMode` and `jito` are removed and stripped from `config.json` on load. Raptor's `/send-transaction` takes only the signed transaction and resends to block leaders itself.
+- New key: `raptorBaseUrl` (https only).
+- `DEBUG_MODE` is removed and stripped on load. Set `WARLORD_LOG_LEVEL` instead.
+
+Notes for 2.3.x:
+
+- Legacy `walletSecretKey` and `swapAPIKey` fields in `config.json` are stripped on load.
+- Private key paste requires an interactive terminal.
+
+## Development
 
 ```bash
 git clone https://github.com/HumbleDigital/summonTheWarlord.git
@@ -126,144 +158,16 @@ npm install
 node summon-cli.js setup
 ```
 
-To run a global `summon` against this checkout:
+To run a global `summon` against your checkout, run `npm link`. Run the tests and linter with `npm test` and `npm run lint`. Contributors and coding agents should read [AGENTS.md](./AGENTS.md) for conventions.
 
-```bash
-npm link
-# confirm:
-readlink "$(npm root -g)/@vault77/summon"
-```
+## Contact
 
----
+Questions, bugs, and support: humbledigital+github@mail.grokbot.com
 
-# 🛠 Upgrading
+## License
 
-```bash
-npm install -g @vault77/summon@latest
-```
+MIT. See [LICENSE](./LICENSE).
 
-### Notes for 3.0.0
+## Credits
 
-- Requires Node.js >= 24.24.0.
-- Swaps are quoted, built, and sent by [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx) and signed locally with `@solana/kit`. `solana-swap` and `@solana/web3.js` are gone.
-- `rpcUrl` is now read-only (balances, mint decimals, doctor) and defaults to public mainnet. A saved 2.x default (`https://rpc.solanatracker.io/public...`) migrates automatically; custom URLs are kept.
-- `executionMode` and `jito` are removed and stripped from `config.json` on load. Raptor's `/send-transaction` takes only the signed transaction and resends to block leaders itself.
-- New key: `raptorBaseUrl` (https only).
-- The 0.4% platform fee is now taken from the SOL side of each swap: from the SOL you spend on buys, from the SOL you receive on sells. 2.x added it on top of buys.
-- `DEBUG_MODE` is removed and stripped from `config.json` on load. Set `WARLORD_LOG_LEVEL` for verbose logs.
-- A percent buy leaves the signature fee, the wallet rent-exempt minimum, and rent for a new token account. The completion notice shows the SOL that was quoted.
-
-### Notes for 2.3.x
-
-- Legacy `walletSecretKey` / `swapAPIKey` fields in `config.json` are stripped on load.
-- Private key paste requires an interactive terminal.
-
----
-
-# 👁‍🗨 For Coding Agents & Contributors
-
-See **AGENTS.md** for building conventions, coding rules, and automation guidance.
-
----
-
-# 🛡 Support
-
-- **Support Email:** humbledigital+summonthewarlord@mail.grokbot.com
-- **VAULT77 Community:** https://x.com/i/communities/1962257350309650488
-
----
-
-# ⚙️ Configuration
-
-The CLI stores configuration in:
-
-- `~/Library/Application Support/summonTheWarlord/config.json`
-
-You can manage it with:
-
-```bash
-summon config view
-summon config edit
-summon config set <key> <value>
-summon config wizard
-summon config list
-```
-
-Tip: use `summon config wizard` for validated prompts and selector-based choices.
-
-Key options:
-
-- `rpcUrl` — read-only Solana RPC for balances, mint decimals, and `summon doctor` (default `https://api.mainnet-beta.solana.com`). Swaps never go through it.
-- `raptorBaseUrl` — SolanaTracker Raptor swap API (default `https://raptor.solanatracker.io`, https only)
-- `slippage` (number or `"auto"`)
-- `priorityFee` (number or `"auto"`)
-- `priorityFeeLevel` (`min|low|medium|high|veryHigh`) — required when `priorityFee="auto"`
-- `txVersion` (`V0`, `V1`, or `LEGACY`)
-- `showQuoteDetails` (`true`/`false`)
-- `notificationsEnabled` (`true`/`false`)
-
-After send, the CLI polls Raptor for the transaction status for up to 50s. Timeout is **UNKNOWN** with a SolanaTracker explorer link, not FAILED.
-
-If you want fewer popups, set `notificationsEnabled` to `false`.
-
-Override config location (useful for CI or tests):
-
-- `SUMMON_CONFIG_HOME=/custom/config/dir`
-- `SUMMON_CONFIG_PATH=/custom/path/config.json`
-
-Private keys are **not** stored in config. They rest in the macOS Keychain and are loaded into process memory for local signing:
-
-```bash
-summon keychain store
-summon keychain unlock
-summon keychain delete
-```
-
----
-
-# 🔐 Security
-
-Private keys rest in the macOS Keychain and are loaded into process memory for local signing while the CLI runs. The raw key bytes are wiped once the signing key is imported into WebCrypto.
-
-Full threat model, SolanaTracker trust notes, operator recommendations, legacy config cleanup, and vulnerability reporting: see **[SECURITY.md](./SECURITY.md)** (also published in the npm package).
-
----
-
-# 🧪 Testing & Linting
-
-```bash
-npm test
-npm run lint
-```
-
----
-
-# 🩺 Diagnostics
-
-```bash
-summon doctor
-```
-
-Runs checks for config, Keychain access, read-only RPC health, Raptor health plus a live quote (no wallet needed), and macOS notifications (skipped when disabled).
-
----
-
-# 🫡 Thanks & Open Source
-
-Special thanks to [SolanaTracker](https://www.solanatracker.io/r/mrmhjjzx) for powering swaps through Raptor and making fast, no-API-key Solana execution possible.
-
-This never would have been possible without Open Source Software and these contributions.
-
-Dependencies:
-
-- `@solana/kit` — [MIT](https://github.com/anza-xyz/kit/blob/HEAD/LICENSE)
-- `bs58` — [MIT](https://github.com/cryptocoinjs/bs58/blob/HEAD/LICENSE)
-- `commander` — [MIT](https://github.com/tj/commander.js/blob/HEAD/LICENSE)
-- `fs-extra` — [MIT](https://github.com/jprichardson/node-fs-extra/blob/HEAD/LICENSE)
-- `keytar` — [MIT](https://github.com/atom/node-keytar/blob/HEAD/LICENSE)
-- `open` — [MIT](https://github.com/sindresorhus/open/blob/HEAD/LICENSE)
-
-Tooling:
-
-- `eslint` — [MIT](https://github.com/eslint/eslint/blob/HEAD/LICENSE)
-- `jest` — [MIT](https://github.com/jestjs/jest/blob/HEAD/LICENSE)
+Swaps run through [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx). The CLI is built on open-source packages, all MIT licensed: `@solana/kit`, `bs58`, `commander`, `fs-extra`, `keytar`, and `open`, with `eslint` and `jest` for tooling.

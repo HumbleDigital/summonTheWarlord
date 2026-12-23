@@ -1,7 +1,7 @@
 {
-  "name": "@vault77/summon",
-  "version": "3.0.2",
-  "description": "Open-source, macOS-native Solana swap CLI by Humble Digital. Faster and cheaper than web trading platforms: direct SolanaTracker Raptor execution (no API key, 0.4% SOL-side fee), local @solana/kit signing with macOS Keychain encryption, no accounts or tracking. Go ahead, have your AI agent scan it.",
+  "name": "@humbledigital/summon",
+  "version": "3.0.3",
+  "description": "Open-source, macOS-native Solana swap CLI by Humble Digital. Direct SolanaTracker Raptor execution (no API key, 0.4% SOL-side fee), local @solana/kit signing with macOS Keychain storage, no accounts or tracking.",
   "keywords": [
     "solana",
     "solana-cli",
@@ -15,7 +15,7 @@
     "memecoin",
     "developer-tools"
   ],
-  "author": "Humble Digital <humbledigital+summonthewarlord@mail.grokbot.com>",
+  "author": "Humble Digital <humbledigital+github@mail.grokbot.com>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/HumbleDigital/summonTheWarlord.git"

@@ -3,7 +3,7 @@ import { describe, expect, test } from "@jest/globals";
 import { findNewInstallScriptPackages } from "../scripts/check-new-install-scripts.js";
 
 const makeLockfile = (packages) => ({
-  name: "@vault77/summon",
+  name: "@humbledigital/summon",
   lockfileVersion: 3,
   packages
 });
@@ -11,14 +11,14 @@ const makeLockfile = (packages) => ({
 describe("findNewInstallScriptPackages", () => {
   test("flags dependencies that newly introduce install scripts", () => {
     const baseLockfile = makeLockfile({
-      "": { name: "@vault77/summon" },
+      "": { name: "@humbledigital/summon" },
       "node_modules/existing": {
         version: "1.0.0",
         hasInstallScript: true
       }
     });
     const headLockfile = makeLockfile({
-      "": { name: "@vault77/summon" },
+      "": { name: "@humbledigital/summon" },
       "node_modules/existing": {
         version: "1.0.1",
         hasInstallScript: true
