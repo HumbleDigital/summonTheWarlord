@@ -31,14 +31,14 @@ function installGuard() {
   syncBuiltinESMExports();
 }
 
-test("CLI --help runs without network or Keychain access", () => {
+function runCli(flag) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "summon-smoke-"));
   try {
     const home = path.join(temp, "home");
     fs.mkdirSync(home);
     const preload = path.join(temp, "guard.mjs");
     fs.writeFileSync(preload, "(" + installGuard.toString() + ")();");
-    const result = spawnSync(process.execPath, ["--import", pathToFileURL(preload).href, cli, "--help"], {
+    const result = spawnSync(process.execPath, ["--import", pathToFileURL(preload).href, cli, flag], {
       cwd: home,
       env: {
         PATH: process.env.PATH,
@@ -53,10 +53,20 @@ test("CLI --help runs without network or Keychain access", () => {
 
     expect(result.error).toBeUndefined();
     expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: "" });
-    expect(result.stdout).toContain("Usage: summon [options] [command]");
-    expect(result.stdout).toContain("Summon Solana CLI");
     expect(fs.readdirSync(home)).toEqual([]);
+    return result.stdout;
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+}
+
+test("CLI --help runs without network or Keychain access", () => {
+  const stdout = runCli("--help");
+  expect(stdout).toContain("Usage: summon [options] [command]");
+  expect(stdout).toContain("Summon Solana CLI");
+});
+
+test("CLI --version prints the package version without network or Keychain access", () => {
+  const { version } = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  expect(runCli("--version")).toBe(version + "\n");
 });
