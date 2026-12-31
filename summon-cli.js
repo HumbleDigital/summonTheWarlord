@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { readFileSync } from "node:fs";
 import { Command } from "commander";
 import {

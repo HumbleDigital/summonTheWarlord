@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { test, expect, beforeEach, afterEach, jest } from "@jest/globals";
 
 const ORIGINAL_ENV = {
