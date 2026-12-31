@@ -51,12 +51,37 @@ test("getConfigPath respects SUMMON_CONFIG_PATH", () => {
   expect(getConfigPath()).toBe(customPath);
 });
 
-test("getConfigPath uses macOS Application Support by default", () => {
+test("getConfigPath uses macOS Application Support on darwin", () => {
+  const platformDesc = Object.getOwnPropertyDescriptor(process, "platform");
   delete process.env.SUMMON_CONFIG_HOME;
   delete process.env.SUMMON_CONFIG_PATH;
-  const configPath = getConfigPath();
-  if (process.platform === "darwin") {
-    expect(configPath).toContain(path.join("Library", "Application Support", "summonTheWarlord"));
+  Object.defineProperty(process, "platform", { value: "darwin", configurable: true });
+  try {
+    const configPath = getConfigPath();
+    expect(configPath).toContain(path.join("Library", "Application Support", "summonTheWarlord", "config.json"));
+  } finally {
+    Object.defineProperty(process, "platform", platformDesc);
+  }
+});
+
+test("getConfigPath uses XDG config dir on non-darwin platforms", () => {
+  const platformDesc = Object.getOwnPropertyDescriptor(process, "platform");
+  const originalXdg = process.env.XDG_CONFIG_HOME;
+  delete process.env.SUMMON_CONFIG_HOME;
+  delete process.env.SUMMON_CONFIG_PATH;
+  Object.defineProperty(process, "platform", { value: "linux", configurable: true });
+  try {
+    delete process.env.XDG_CONFIG_HOME;
+    expect(getConfigPath()).toBe(path.join(os.homedir(), ".config", "summonTheWarlord", "config.json"));
+    process.env.XDG_CONFIG_HOME = "/tmp/xdg-test";
+    expect(getConfigPath()).toBe(path.join("/tmp/xdg-test", "summonTheWarlord", "config.json"));
+  } finally {
+    Object.defineProperty(process, "platform", platformDesc);
+    if (originalXdg === undefined) {
+      delete process.env.XDG_CONFIG_HOME;
+    } else {
+      process.env.XDG_CONFIG_HOME = originalXdg;
+    }
   }
 });
 
