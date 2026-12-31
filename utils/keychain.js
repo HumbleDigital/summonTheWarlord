@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import keytar from "keytar";
 import { KeychainError } from "../lib/errors.js";
 import {

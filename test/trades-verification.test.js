@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { BASE_CFG, MINT, loadTrades, makeSigner, unsignedSwapTransaction } from "./helpers/trades.js";
 

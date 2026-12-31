@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { describe, expect, test } from "@jest/globals";
 import { decimalToBaseUnits, formatBaseUnits, percentOfBaseUnits } from "../lib/amounts.js";
 
