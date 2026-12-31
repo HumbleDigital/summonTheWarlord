@@ -41,6 +41,7 @@ export function loadManifest(manifestPath) {
   } catch (error) {
     throw new Error(
       `standards manifest is invalid JSON (${manifestPath}): ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
     );
   }
   if (!parsed || typeof parsed !== 'object' || !parsed.files || typeof parsed.files !== 'object') {
@@ -162,9 +163,8 @@ function validateEntryName(tool, name, context) {
 // A small, fail-closed TOML reader for Ruff's standalone ledger files.
 function parseRuff(text, context) {
   let pos = 0;
-  let table = object();
   const data = object();
-  table = data;
+  let table = data;
   const counts = object();
   let tablePath = [];
   const seenTables = new Set();
@@ -521,6 +521,7 @@ function parseJson(text, context) {
   } catch (error) {
     throw new Error(
       context + ': invalid JSON (' + (error instanceof Error ? error.message : String(error)) + ')',
+      { cause: error },
     );
   }
 }
@@ -721,6 +722,9 @@ const DEFAULT_VENDORED_TEST_DIRS = [
   'fleet/release',
   'vendor/fleet-infra/release',
   'release',
+  'fleet/packaging',
+  'vendor/fleet-infra/packaging',
+  'packaging',
 ];
 
 export function discoverVendoredTestFiles({ repoRoot = process.cwd(), standardsRoot = null, dirs = [] } = {}) {

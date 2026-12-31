@@ -21,14 +21,7 @@ updates:
         dependency-type: "production"
       development:
         dependency-type: "development"
-    # Block incompatible ESLint 10 major-line bumps until ecosystem support is ready.
     ignore:
-      - dependency-name: "eslint"
-        versions:
-          - ">=10.0.0"
-      - dependency-name: "@eslint/js"
-        versions:
-          - ">=10.0.0"
       # Avoid jest 30.5.x pulling @parcel/watcher native install script.
       - dependency-name: "jest"
         versions:
