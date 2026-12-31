@@ -89,13 +89,13 @@ summon sell <TOKEN_MINT> 50%
 
 ## Fees
 
-summonTheWarlord takes a 0.4% platform fee from the SOL side of each swap. On a buy, it comes from the SOL you spend. On a sell, it comes from the SOL you receive. This fee funds maintenance of the open-source tool.
+summonTheWarlord takes an openly disclosed 0.4% (40 bps) platform fee from the SOL side of each swap, paid in native SOL to `8aBKXBErcp1Bi5LmaeGnaXCj9ot7PE4T2wuqHQfeT5E6`. On a buy, it comes from the SOL you spend. On a sell, it comes from the SOL you receive. The fee funds maintenance of this free, open-source tool.
 
-Version 2.x added the fee on top of buys, and 3.0.0 moved it to the SOL side.
+The fee is set as `AFFILIATE_FEE_BPS` in `lib/swapClient.js`. Forks are welcome and are free to change it under the Apache-2.0 license.
+
+Version 2.x added the fee on top of buys. Version 3.0.0 moved it to the SOL side.
 
 A percentage buy leaves enough SOL for the signature fee, the wallet's rent-exempt minimum, and rent for a new token account. The completion notice shows the SOL that was quoted.
-
-Forks are welcome and are free to change the fee under the Apache-2.0 license. The platform fee is defined as `AFFILIATE_FEE_BPS` in `lib/swapClient.js`.
 
 ## Documentation
 
