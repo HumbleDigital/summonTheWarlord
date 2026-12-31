@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { test, expect } from "@jest/globals";
 
 import { DEFAULT_CONFIG, parseConfigValue, normalizeConfigValue } from "../lib/config.js";

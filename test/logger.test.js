@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { test, expect, beforeEach, afterEach, jest } from "@jest/globals";
 
 const ORIGINAL_ENV = {
@@ -9,7 +12,7 @@ const ORIGINAL_ENV = {
 const setEnv = (overrides) => {
   for (const [key, value] of Object.entries(overrides)) {
     if (value === undefined) {
-      delete process.env[key];
+      Reflect.deleteProperty(process.env, key);
     } else {
       process.env[key] = value;
     }

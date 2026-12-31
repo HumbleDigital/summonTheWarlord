@@ -16,15 +16,24 @@ updates:
       semver-major-days: 14
       semver-minor-days: 7
       semver-patch-days: 7
-    # Block incompatible ESLint 10 major-line bumps until ecosystem support is ready.
+    groups:
+      production:
+        dependency-type: "production"
+      development:
+        dependency-type: "development"
     ignore:
-      - dependency-name: "eslint"
-        versions:
-          - ">=10.0.0"
-      - dependency-name: "@eslint/js"
-        versions:
-          - ">=10.0.0"
       # Avoid jest 30.5.x pulling @parcel/watcher native install script.
       - dependency-name: "jest"
         versions:
           - ">=30.5.0 <31.0.0"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"

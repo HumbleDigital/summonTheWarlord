@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { generateTestKey } from "./helpers/keys.js";
 import bs58 from "bs58";

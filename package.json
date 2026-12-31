@@ -1,6 +1,6 @@
 {
   "name": "@humbledigital/summon",
-  "version": "3.0.4",
+  "version": "3.1.0",
   "description": "Open-source, macOS-native Solana swap CLI by Humble Digital. Direct SolanaTracker Raptor execution (no API key, 0.4% SOL-side fee), local @solana/kit signing with macOS Keychain storage, no accounts or tracking.",
   "keywords": [
     "solana",
@@ -25,7 +25,7 @@
     "url": "https://github.com/HumbleDigital/summonTheWarlord/issues"
   },
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=24.24.0"
   },
@@ -43,6 +43,7 @@
     "README.md",
     "SECURITY.md",
     "LICENSE",
+    "NOTICE",
     "package.json"
   ],
   "scripts": {
@@ -50,17 +51,19 @@
     "test:watch": "NODE_OPTIONS=--experimental-vm-modules jest --watch",
     "test:ci": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "verify:standards": "node standards/check.mjs --root standards --manifest standards/manifest.json --profile node --run-vendored-tests",
+    "verify": "npm run verify:standards && npm run lint && (pack=$(mktemp) && trap 'rm -f \"$pack\"' EXIT && npm pack --dry-run --json > \"$pack\" && node scripts/verify-packlist.js \"$pack\") && npm test -- --coverage --coverageProvider=v8 --coverageReporters=json-summary && node standards/coverage-ratchet.mjs --report coverage/coverage-summary.json --baseline .coverage-baseline.json"
   },
   "devDependencies": {
-    "@eslint/js": "9.39.5",
-    "eslint": "9.39.5",
-    "eslint-plugin-import": "^2.32.0",
-    "globals": "17.15.0",
-    "jest": "30.4.2"
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "jest": "30.4.2",
+    "typescript-eslint": "8.77.0"
   },
   "dependencies": {
-    "@solana/kit": "8.6.0",
+    "@solana/kit": "8.7.0",
     "bs58": "^6.0.0",
     "commander": "15.1.0",
     "fs-extra": "11.4.1",

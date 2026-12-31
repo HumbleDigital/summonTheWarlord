@@ -1,9 +1,13 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export const EXPECTED_PACKAGE_FILES = [
   "LICENSE",
+  "NOTICE",
   "README.md",
   "SECURITY.md",
   "lib/amounts.js",

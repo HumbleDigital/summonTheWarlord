@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
+import { readFileSync } from "node:fs";
 import { Command } from "commander";
 import {
   getConfigPath,
@@ -26,6 +30,7 @@ const program = new Command();
 program
   .name("summon")
   .description("Summon Solana CLI")
+  .version(JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version)
   .showHelpAfterError(); // show help after invalid flags/args
 
 const CONFIG_KEY_SET = new Set(CONFIG_KEYS);

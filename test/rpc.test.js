@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { afterEach, beforeEach, describe, expect, test } from "@jest/globals";
 import { installFetchMock } from "./helpers/fetch.js";
 import {
