@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { test, expect } from "@jest/globals";
 
 import { maskSensitiveValue, redactSensitiveUrl } from "../lib/redact.js";

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { generateKeyPairSync } from "node:crypto";
 import bs58 from "bs58";
 

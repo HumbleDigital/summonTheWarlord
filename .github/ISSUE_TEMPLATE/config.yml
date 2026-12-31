@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: summonTheWarlord Discussions
+    url: https://github.com/HumbleDigital/summonTheWarlord/discussions
+    about: Ask questions and discuss ideas about summonTheWarlord.
+  - name: Humble Digital Discussions
+    url: https://github.com/orgs/HumbleDigital/discussions
+    about: Ask questions that span Humble Digital tools.
+  - name: Security vulnerability
+    url: https://github.com/HumbleDigital/summonTheWarlord/security/advisories/new
+    about: Report vulnerabilities privately through GitHub Security Advisories or humbledigital+security@mail.grokbot.com.
