@@ -7,7 +7,7 @@
 
 ## Repository Expectations (Codex)
 - Keep changes small and targeted unless a refactor is explicitly requested.
-- Run `npm test` and `npm run lint` after changes in `lib/`, `utils/`, `scripts/`, `summon-cli.js`, or `test/`.
+- Run `npm run verify` after changes.
 - Never log or persist private keys or API keys; use the Keychain flows.
 - Prefer `rg` for search and `apply_patch` for focused edits.
 - If a change affects on-chain trades, call out manual verification steps.
@@ -38,6 +38,7 @@
 - `utils/keychain.js` — Keychain store/get/delete via `keytar`.
 
 ## Execution & Testing
+- The required gate is `npm run verify`.
 - Run the CLI via `node summon-cli.js ...` or the `summon` bin. Buying with `"auto"` is disallowed; selling supports `"auto"` and percentage strings.
 - Automated tests use **Jest** (`npm test` with `NODE_OPTIONS=--experimental-vm-modules`). Validate critical paths manually: Raptor quote/build and a small live swap on mainnet.
 - When debugging trades, log the swap response only if `showQuoteDetails` is true to avoid noisy console output.
