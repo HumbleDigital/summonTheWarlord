@@ -6,6 +6,17 @@ All notable changes to summonTheWarlord are documented here. The format follows 
 
 Pending user-visible changes are recorded as fragments in [`changes/`](changes/README.md) and are added here when a release is prepared.
 
+## [3.1.0] - 2026-12-31
+
+### Added
+
+- Add --version (-V) to print the installed summon version.
+
+### Changed
+
+- Relicense summonTheWarlord from MIT to Apache-2.0 and include the NOTICE file in the npm package.
+- Restructure the README and move detailed CLI, configuration, and upgrade documentation into docs/.
+
 ## [3.0.4] - 2026-12-23
 
 ### Changed
