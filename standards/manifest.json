@@ -5,19 +5,23 @@
     "node": [
       "eslint.baseline.mjs",
       "prettier.baseline.json",
-      "tsconfig.baseline.json"
+      "tsconfig.baseline.json",
+      "check.mjs"
     ],
     "python": [
       "ruff.baseline.toml",
-      "mypy.baseline.ini"
+      "mypy.baseline.ini",
+      "check.mjs"
     ],
     "infra": [
       "prettier.baseline.json",
       "ruff.baseline.toml",
-      "mypy.baseline.ini"
+      "mypy.baseline.ini",
+      "check.mjs"
     ]
   },
   "files": {
+    "check.mjs": "a1f432d7eaf5b302ec26bc0daabd257a42a984dee4086dfd240dd7d29e204a7e",
     "eslint.baseline.mjs": "cf9a8e5f79e41176d52e7a672f8c5874385e30c07a9371a6477668b8a7e87eb9",
     "mypy.baseline.ini": "c4222459aa76f5cca816391bb4168ca0ba8842b2d9013f8f547ec328ea82ccf8",
     "prettier.baseline.json": "bf48eab5c1a1dfe49056fedc555b55d05d494954c2878569b257e413c81c013c",

@@ -51,7 +51,8 @@
     "test:ci": "NODE_OPTIONS=--experimental-vm-modules jest --runInBand",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "verify": "node standards/check.mjs --root standards --manifest standards/manifest.json --profile node && npm run lint && (pack=$(mktemp) && trap 'rm -f \"$pack\"' EXIT && npm pack --dry-run --json > \"$pack\" && node scripts/verify-packlist.js \"$pack\") && npm test -- --coverage --coverageProvider=v8 --coverageReporters=json-summary && node standards/coverage-ratchet.mjs --report coverage/coverage-summary.json --baseline .coverage-baseline.json"
+    "verify:standards": "node standards/check.mjs --root standards --manifest standards/manifest.json --profile node --run-vendored-tests",
+    "verify": "npm run verify:standards && npm run lint && (pack=$(mktemp) && trap 'rm -f \"$pack\"' EXIT && npm pack --dry-run --json > \"$pack\" && node scripts/verify-packlist.js \"$pack\") && npm test -- --coverage --coverageProvider=v8 --coverageReporters=json-summary && node standards/coverage-ratchet.mjs --report coverage/coverage-summary.json --baseline .coverage-baseline.json"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
