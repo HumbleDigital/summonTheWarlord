@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright Humble Digital LLC
+
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

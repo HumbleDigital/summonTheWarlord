@@ -2,7 +2,7 @@
 
 A macOS-native Solana swap CLI. Quote, sign, and send a swap from your terminal, with your private key kept in the macOS Keychain and signing done locally.
 
-Swaps are quoted, built, and sent through [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx), which needs no API key. A 0.4% platform fee is taken from the SOL side of each swap. The source is open under the MIT license, so read it, or have your AI agent read it, before you put a key near it.
+Swaps are quoted, built, and sent through [SolanaTracker Raptor](https://www.solanatracker.io/r/mrmhjjzx), which needs no API key. A 0.4% platform fee is taken from the SOL side of each swap. The source is open under the Apache-2.0 license, so read it, or have your AI agent read it, before you put a key near it.
 
 - No accounts, no logins, and no web tracking.
 - Your key is stored in the macOS Keychain, and signing happens locally through @solana/kit. Only the signed transaction leaves your machine.
@@ -166,7 +166,7 @@ Questions, bugs, and support: humbledigital+github@mail.grokbot.com
 
 ## License
 
-MIT. See [LICENSE](./LICENSE).
+Apache-2.0. Copyright Humble Digital LLC. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## Credits
 
