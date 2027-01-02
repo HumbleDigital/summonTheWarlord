@@ -1,0 +1,64 @@
+name: dependabot-automerge
+on: pull_request
+permissions:
+  contents: write
+  pull-requests: write
+  vulnerability-alerts: read
+jobs:
+  automerge:
+    if: >-
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.base.ref == 'develop'
+    runs-on: ubuntu-latest
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2.5.0
+      - name: arm auto-merge for green dev/actions patch+minor
+        if: >-
+          steps.meta.outputs.update-type == 'version-update:semver-minor' ||
+          steps.meta.outputs.update-type == 'version-update:semver-patch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEPS: ${{ steps.meta.outputs.updated-dependencies-json }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          if ! jq -e '
+            type == "array" and length > 0 and
+            all(.[];
+              (.dependencyName | type == "string" and length > 0) and
+              (.updateType == "version-update:semver-minor" or .updateType == "version-update:semver-patch") and
+              (.dependencyType == "direct:development" or .packageEcosystem == "github_actions" or .packageEcosystem == "github-actions")
+            )' <<< "$DEPS" >/dev/null; then
+            echo "Not all dependencies are minor or patch updates of dev dependencies or Actions; leaving for the engineer"
+            exit 0
+          fi
+
+          # Fetch every page of open alerts, then check each updated package below.
+          if ! alerts=$(gh api --paginate --slurp "repos/$REPO/dependabot/alerts?state=open&per_page=100"); then
+            echo "Could not read Dependabot alerts; not enabling auto-merge" >&2
+            exit 1
+          fi
+
+          if ! jq -n -e --argjson deps "$DEPS" --argjson pages "$alerts" '
+            ($pages | type == "array" and length > 0 and all(.[];
+              type == "array" and all(.[];
+                (.dependency.package.name | type == "string" and length > 0)))) and
+            ([$pages[][]] as $alerts |
+              all($deps[]; (.dependencyName | ascii_downcase) as $name |
+                all($alerts[];
+                  (.dependency.package.name | ascii_downcase) as $alert |
+                  $alert != $name and
+                  ($name | startswith($alert + "/") | not) 
+                )
+              )
+            )' >/dev/null; then
+            echo "An open Dependabot alert matches an updated package, or the alert response is invalid; leaving for the engineer"
+            exit 0
+          fi
+
+          gh pr merge --auto --merge --match-head-commit "$HEAD_SHA" "$PR_URL"
