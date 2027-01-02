@@ -43,7 +43,7 @@ Commands:
 
 ## Why it exists
 
-summonTheWarlord is for macOS users who want to quote, sign, and send Solana swaps from the terminal. It buys SPL tokens and Token-2022 tokens with SOL and sells them for SOL. Swaps are quoted, built, and sent through [SolanaTracker Raptor](https://raptor.solanatracker.io), which needs no API key. [Sign up for SolanaTracker](https://www.solanatracker.io/r/mrmhjjzx). This is David Carolan's referral link. You need macOS and Node.js 24.24.0 or newer. The CLI relies on the native Keychain and system notifications, and other operating systems are not supported.
+summonTheWarlord is for macOS users who want to quote, sign, and send Solana swaps from the terminal. It buys SPL tokens and Token-2022 tokens with SOL and sells them for SOL. Swaps are quoted, built, and sent through [SolanaTracker Raptor](https://raptor.solanatracker.io), which needs no API key. [Sign up for SolanaTracker](https://www.solanatracker.io/r/mrmhjjzx). This is Scooby Carolan's referral link. You need macOS and Node.js 24.24.0 or newer. The CLI relies on the native Keychain and system notifications, and other operating systems are not supported.
 
 There are no accounts, logins, or web tracking. Your key is stored in the macOS Keychain, and signing happens locally through @solana/kit. Raptor receives your public key and the signed transaction, never your private key. Reads use public Solana mainnet RPC by default, or your own `rpcUrl`. The public RPC rate-limits requests. The source is open under the Apache-2.0 license, so read it, or have your AI agent read it, before you put a key near it. Forks are welcome.
 
