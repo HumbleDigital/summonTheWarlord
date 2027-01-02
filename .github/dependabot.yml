@@ -4,10 +4,7 @@ updates:
     directory: "/"
     target-branch: "develop"
     schedule:
-      # Check daily; you can also use "weekly" or "monthly"
-      interval: "daily"
-      # UTC time to run the check (e.g. 03:00 UTC)
-      time: "03:00"
+      interval: "weekly"
     # Limit to 5 open PRs at a time
     open-pull-requests-limit: 5
     # Delay routine version-update PRs so newly published packages have time
@@ -19,8 +16,10 @@ updates:
     groups:
       production:
         dependency-type: "production"
+        update-types: [minor, patch]
       development:
         dependency-type: "development"
+        update-types: [minor, patch]
     ignore:
       # Avoid jest 30.5.x pulling @parcel/watcher native install script.
       - dependency-name: "jest"
@@ -37,3 +36,4 @@ updates:
       github-actions:
         patterns:
           - "*"
+        update-types: [minor, patch]
